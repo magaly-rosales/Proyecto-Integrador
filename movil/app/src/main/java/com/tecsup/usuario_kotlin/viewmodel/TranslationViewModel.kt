@@ -26,8 +26,9 @@ class TranslationViewModel(
 ) : ViewModel() {
 
     companion object {
-        private const val STATIC_INTERVAL_MS = 600L
-        private const val DYNAMIC_INTERVAL_MS = 700L
+        // Mismos tiempos que la web: una consulta cada 250 ms
+        private const val STATIC_INTERVAL_MS = 250L
+        private const val DYNAMIC_INTERVAL_MS = 300L
         private const val DYNAMIC_HOLD_MS = 1500L
 
         private const val ERROR_RETRY_DELAY_MS = 3000L

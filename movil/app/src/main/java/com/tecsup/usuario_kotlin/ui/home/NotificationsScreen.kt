@@ -258,6 +258,9 @@ private fun NotificationCard(
 
         NotificationType.PRACTICE ->
             Icons.Outlined.EmojiEvents
+
+        NotificationType.NEW_SIGN ->
+            Icons.Outlined.Notifications
     }
 
     val iconColor = when (notification.tipo) {
@@ -266,6 +269,9 @@ private fun NotificationCard(
 
         NotificationType.PRACTICE ->
             ProfileColors.SuccessColor
+
+        NotificationType.NEW_SIGN ->
+            ProfileColors.OrangeNew
     }
 
     Surface(

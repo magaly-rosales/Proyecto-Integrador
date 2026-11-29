@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PanTool
@@ -15,8 +16,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,87 +29,145 @@ import com.tecsup.usuario_kotlin.data.model.SenaCatalogoDto
 import com.tecsup.usuario_kotlin.ui.theme.ProfileColors
 import com.tecsup.usuario_kotlin.utils.CatalogMediaUtils
 
+// Color de la categoría que envía el servidor (#RRGGBB); si no viene, el color de la app
+fun colorDeCategoria(hex: String?, respaldo: Color): Color {
+    val texto = hex?.trim().orEmpty()
+
+    if (texto.isEmpty()) return respaldo
+
+    return try {
+        Color(android.graphics.Color.parseColor(
+            if (texto.startsWith("#")) texto else "#$texto"
+        ))
+    } catch (e: IllegalArgumentException) {
+        respaldo
+    }
+}
+
+// Tarjeta de la cuadrícula, igual a la de la web: imagen con brillo del color de
+// la categoría, insignia, nombre y categoría
 @Composable
-fun SenaCatalogItemCard(
+fun SenaGridCard(
     sena: SenaCatalogoDto,
     apiUrl: String?,
-    onPracticeClick: () -> Unit,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val color = colorDeCategoria(sena.color, ProfileColors.NavyLine)
+    val fondo = ProfileColors.CardDark
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onPracticeClick),
-        shape = RoundedCornerShape(16.dp),
-        color = ProfileColors.CardDark,
-        border = BorderStroke(
-            1.dp,
-            ProfileColors.CardElevated
-        )
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = fondo,
+        border = BorderStroke(1.dp, ProfileColors.WebBorder)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // Miniatura de la seña
-            SenaCatalogImage(
-                imagenSena = sena.imagen,
-                imagenCategoria = sena.imagenCategoria,
-                apiUrl = apiUrl
-            )
-
-            // Información de la seña
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = sena.nombre,
-                        color = ProfileColors.TextPrimary,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(
-                            weight = 1f,
-                            fill = false
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(4f / 3f)
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                color.copy(alpha = 0.28f),
+                                fondo
+                            )
                         )
                     )
+            ) {
+                SenaCatalogImage(
+                    imagenSena = sena.imagen,
+                    imagenCategoria = sena.imagenCategoria,
+                    apiUrl = apiUrl,
+                    modifier = Modifier.fillMaxSize(),
+                    iconSize = 56.dp,
+                    cornerRadius = 0.dp,
+                    iconTint = color,
+                    bordered = false,
+                    transparentBackground = true,
+                    contentScale = ContentScale.Crop
+                )
 
-                    if (sena.nueva) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        NuevaSenaBadge()
-                    }
-                }
-
-                if (!sena.descripcion.isNullOrBlank()) {
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    Text(
-                        text = sena.descripcion,
-                        color = ProfileColors.TextSecondary,
-                        fontSize = 13.sp,
-                        maxLines = 2
+                // "Nueva" o "Video", como en la web
+                when {
+                    sena.nueva -> InsigniaSena(
+                        texto = "Nueva",
+                        fondo = ProfileColors.OrangeNew,
+                        modifier = Modifier.align(Alignment.TopEnd)
                     )
-                }
 
-                if (!sena.categoria.isNullOrBlank()) {
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(
-                        text = sena.categoria,
-                        color = ProfileColors.AccentCyan,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
+                    !sena.video.isNullOrBlank() -> InsigniaSena(
+                        texto = "Video",
+                        fondo = ProfileColors.Navy.copy(alpha = 0.85f),
+                        modifier = Modifier.align(Alignment.TopEnd)
                     )
                 }
             }
+
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = 14.dp,
+                    vertical = 12.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = sena.nombre,
+                    color = ProfileColors.TextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                if (!sena.categoria.isNullOrBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                        )
+
+                        Spacer(Modifier.width(6.dp))
+
+                        Text(
+                            text = sena.categoria,
+                            color = ProfileColors.TextSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun InsigniaSena(
+    texto: String,
+    fondo: Color,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .padding(10.dp)
+            .clip(RoundedCornerShape(50))
+            .background(fondo)
+            .padding(horizontal = 10.dp, vertical = 3.dp)
+    ) {
+        Text(
+            text = texto,
+            color = Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
     }
 }
 
@@ -118,7 +180,11 @@ fun SenaCatalogImage(
     modifier: Modifier = Modifier.size(46.dp),
     iconSize: Dp = 22.dp,
     cornerRadius: Dp = 12.dp,
-    contentDescription: String? = null
+    contentDescription: String? = null,
+    iconTint: Color = ProfileColors.AccentCyan,
+    bordered: Boolean = true,
+    transparentBackground: Boolean = false,
+    contentScale: ContentScale = ContentScale.Fit
 ) {
     // Obtener imágenes disponibles por prioridad
     val imagenes = remember(
@@ -153,16 +219,24 @@ fun SenaCatalogImage(
     val imageShape =
         RoundedCornerShape(cornerRadius)
 
+    val colorFondo = ProfileColors.ChipBg
+    val colorBorde = ProfileColors.AccentCyan.copy(alpha = 0.5f)
+
     Box(
         modifier = modifier
             .clip(imageShape)
-            .background(ProfileColors.CardElevated)
-            .border(
-                width = 1.dp,
-                color = ProfileColors.AccentCyan.copy(
-                    alpha = 0.5f
-                ),
-                shape = imageShape
+            .then(
+                if (transparentBackground) Modifier
+                else Modifier.background(colorFondo)
+            )
+            .then(
+                if (bordered) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color = colorBorde,
+                        shape = imageShape
+                    )
+                } else Modifier
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -172,7 +246,7 @@ fun SenaCatalogImage(
             Icon(
                 imageVector = Icons.Rounded.PanTool,
                 contentDescription = null,
-                tint = ProfileColors.AccentCyan,
+                tint = iconTint,
                 modifier = Modifier.size(iconSize)
             )
         }
@@ -187,8 +261,8 @@ fun SenaCatalogImage(
                     contentDescription = contentDescription,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(1.dp),
-                    contentScale = ContentScale.Fit,
+                        .padding(if (bordered) 1.dp else 0.dp),
+                    contentScale = contentScale,
                     onLoading = {
                         imageLoaded = false
                     },
@@ -220,16 +294,16 @@ fun NuevaSenaBadge(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(ProfileColors.BadgeYellow)
+            .clip(RoundedCornerShape(50))
+            .background(ProfileColors.OrangeNew)
             .padding(
-                horizontal = 6.dp,
+                horizontal = 8.dp,
                 vertical = 2.dp
             )
     ) {
         Text(
             text = "NUEVA",
-            color = ProfileColors.BgDark,
+            color = Color.White,
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold
         )

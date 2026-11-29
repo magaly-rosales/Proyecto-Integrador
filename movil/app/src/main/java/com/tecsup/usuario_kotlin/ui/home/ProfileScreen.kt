@@ -12,13 +12,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,14 +24,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tecsup.usuario_kotlin.data.model.TextSize
 import com.tecsup.usuario_kotlin.ui.components.ProfileAvatar as SharedProfileAvatar
-import com.tecsup.usuario_kotlin.ui.home.components.TextSizeDialog
 import com.tecsup.usuario_kotlin.ui.theme.ProfileColors
-import com.tecsup.usuario_kotlin.ui.translation.SenasBottomBar
+import com.tecsup.usuario_kotlin.ui.translation.components.SenasBottomBar
+import com.tecsup.usuario_kotlin.ui.translation.components.SenasTopBar
 
+// Pantalla "Mi cuenta", igual a la de la web:
+// tarjeta con foto y nombre, menú (Mi perfil, Ajustes, Guía de uso) y cerrar sesión.
+// El modo oscuro y el tamaño del texto se cambian dentro de Ajustes.
 @Composable
 fun ProfileScreen(
     userName: String,
@@ -67,26 +69,8 @@ fun ProfileScreen(
                     ignoreCase = true
                 )
 
-    var showTextSizeDialog by remember {
-        mutableStateOf(false)
-    }
-
     var showAdminDialog by remember {
         mutableStateOf(false)
-    }
-
-    // Diálogo de tamaño de texto
-    if (showTextSizeDialog) {
-        TextSizeDialog(
-            selectedSize = textSize,
-            onConfirm = { size ->
-                onTextSizeChange(size)
-                showTextSizeDialog = false
-            },
-            onDismiss = {
-                showTextSizeDialog = false
-            }
-        )
     }
 
     // Información administrativa según el rol
@@ -134,6 +118,15 @@ fun ProfileScreen(
 
     Scaffold(
         containerColor = ProfileColors.BgDark,
+        topBar = {
+            SenasTopBar(
+                userInitial = displayName.trim()
+                    .firstOrNull()?.uppercase() ?: "U",
+                notificationCount = notificationCount,
+                onNotificationsClick = onNavigateToNotifications,
+                userPhoto = userPhoto
+            )
+        },
         bottomBar = {
             SenasBottomBar(
                 selectedTab = 2,
@@ -149,77 +142,112 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Cabecera
-            Row(
+            // Tarjeta del usuario: foto centrada, nombre, correo y "Editar perfil"
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                shape = RoundedCornerShape(24.dp),
+                color = ProfileColors.CardDark,
+                border = BorderStroke(
+                    1.dp,
+                    ProfileColors.WebBorder
+                )
             ) {
-                Text(
-                    text = "Mi cuenta",
-                    color = ProfileColors.TextPrimary,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = 20.dp,
+                            vertical = 24.dp
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .border(
+                                2.dp,
+                                ProfileColors.AccentCyan,
+                                CircleShape
+                            )
+                            .padding(3.dp)
+                    ) {
+                        SharedProfileAvatar(
+                            userName = displayName,
+                            foto = userPhoto,
+                            avatarSize = 96.dp,
+                            fontSize = 40.sp
+                        )
+                    }
 
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = ProfileColors.TextPrimary,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
+                    Spacer(Modifier.height(14.dp))
 
-            // Información personal
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(vertical = 4.dp)
-            ) {
-                SharedProfileAvatar(
-                    userName = displayName,
-                    foto = userPhoto,
-                    avatarSize = 64.dp,
-                    fontSize = 26.sp
-                )
-
-                Spacer(Modifier.width(16.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = displayName,
                         color = ProfileColors.TextPrimary,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Center
                     )
 
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(4.dp))
 
                     Text(
                         text = displayEmail,
                         color = ProfileColors.TextSecondary,
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center
                     )
+
+                    Spacer(Modifier.height(14.dp))
+
+                    // Botón "Editar perfil"
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(ProfileColors.ChipBg)
+                            .clickable(onClick = onNavigateToEditProfile)
+                            .padding(
+                                horizontal = 18.dp,
+                                vertical = 8.dp
+                            ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = null,
+                            tint = ProfileColors.AccentCyan,
+                            modifier = Modifier.size(16.dp)
+                        )
+
+                        Spacer(Modifier.width(8.dp))
+
+                        Text(
+                            text = "Editar perfil",
+                            color = ProfileColors.AccentCyan,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
 
-            // Menú del perfil
+            // Menú
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = ProfileColors.CardDark,
                 border = BorderStroke(
                     1.dp,
-                    ProfileColors.CardElevated
+                    ProfileColors.WebBorder
                 )
             ) {
                 Column {
                     ProfileMenuItem(
                         icon = Icons.Outlined.Person,
                         title = "Mi perfil",
+                        subtitle = "Foto, nombre y contraseña",
                         onClick = onNavigateToEditProfile
                     )
 
@@ -227,65 +255,10 @@ fun ProfileScreen(
 
                     ProfileMenuItem(
                         icon = Icons.Outlined.Tune,
-                        title = "Configuración",
+                        title = "Ajustes",
+                        subtitle = "Apariencia, voz, notificaciones y más",
+                        badge = notificationCount,
                         onClick = onNavigateToSettings
-                    )
-
-                    ProfileDivider()
-
-                    ProfileMenuItem(
-                        icon = Icons.Outlined.Notifications,
-                        title = "Notificaciones",
-                        trailing = {
-                            if (notificationCount > 0) {
-                                NotificationBadge(notificationCount)
-                            }
-                        },
-                        onClick = onNavigateToNotifications
-                    )
-
-                    ProfileDivider()
-
-                    ProfileMenuItem(
-                        icon = Icons.Outlined.DarkMode,
-                        title = "Modo oscuro",
-                        trailing = {
-                            Switch(
-                                checked = darkModeEnabled,
-                                onCheckedChange = onDarkModeChange,
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor =
-                                        ProfileColors.BgDark,
-                                    checkedTrackColor =
-                                        ProfileColors.AccentCyan,
-                                    uncheckedThumbColor =
-                                        ProfileColors.TextSecondary,
-                                    uncheckedTrackColor =
-                                        ProfileColors.CardElevated
-                                )
-                            )
-                        },
-                        onClick = {
-                            onDarkModeChange(!darkModeEnabled)
-                        }
-                    )
-
-                    ProfileDivider()
-
-                    ProfileMenuItem(
-                        icon = Icons.Outlined.TextFields,
-                        title = "Tamaño del texto",
-                        trailing = {
-                            Text(
-                                text = textSize.label,
-                                color = ProfileColors.AccentCyan,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        },
-                        onClick = {
-                            showTextSizeDialog = true
-                        }
                     )
 
                     ProfileDivider()
@@ -295,35 +268,50 @@ fun ProfileScreen(
                         ProfileMenuItem(
                             icon = Icons.Outlined.Security,
                             title = "Panel de administración",
-                            trailing = {
-                                AdminBadge()
-                            },
-                            onClick = {
-                                if (isAdmin) {
-                                    showAdminDialog = true
-                                }
-                            }
+                            subtitle = "Se gestiona desde la web",
+                            onClick = { showAdminDialog = true }
                         )
 
                         ProfileDivider()
                     }
 
-                    // Guía de uso
                     ProfileMenuItem(
                         icon = Icons.AutoMirrored.Outlined.MenuBook,
                         title = "Guía de uso",
+                        subtitle = "Cómo traducir en 4 pasos",
                         onClick = onNavigateToGuide
                     )
-
-                    ProfileDivider()
-
-                    // Cerrar sesión
-                    ProfileMenuItem(
-                        icon = Icons.AutoMirrored.Outlined.Logout,
-                        title = "Cerrar sesión",
-                        onClick = onLogout
-                    )
                 }
+            }
+
+            // Cerrar sesión
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(
+                        ProfileColors.ErrorColor.copy(alpha = 0.14f)
+                    )
+                    .clickable(onClick = onLogout)
+                    .padding(vertical = 16.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.Logout,
+                    contentDescription = null,
+                    tint = ProfileColors.ErrorColor,
+                    modifier = Modifier.size(20.dp)
+                )
+
+                Spacer(Modifier.width(10.dp))
+
+                Text(
+                    text = "Cerrar sesión",
+                    color = ProfileColors.ErrorColor,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
             }
         }
     }
@@ -332,93 +320,88 @@ fun ProfileScreen(
 @Composable
 private fun ProfileDivider() {
     HorizontalDivider(
-        color = ProfileColors.CardElevated,
+        color = ProfileColors.WebBorder,
         thickness = 1.dp
     )
 }
 
-@Composable
-private fun NotificationBadge(count: Int) {
-    Box(
-        modifier = Modifier
-            .sizeIn(
-                minWidth = 24.dp,
-                minHeight = 24.dp
-            )
-            .clip(CircleShape)
-            .background(ProfileColors.BadgeYellow)
-            .padding(horizontal = 5.dp, vertical = 2.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = count.toString(),
-            color = ProfileColors.BgDark,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-@Composable
-private fun AdminBadge() {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .border(
-                1.dp,
-                ProfileColors.AccentCyan.copy(alpha = 0.6f),
-                RoundedCornerShape(50)
-            )
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-    ) {
-        Text(
-            text = "Solo admin",
-            color = ProfileColors.AccentCyan,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium
-        )
-    }
-}
-
+// Fila del menú: icono en cuadro, título, descripción, insignia y flecha
 @Composable
 private fun ProfileMenuItem(
     icon: ImageVector,
     title: String,
-    trailing: (@Composable () -> Unit)? = null,
+    subtitle: String,
+    badge: Int = 0,
     onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(ProfileColors.ChipBg),
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = ProfileColors.AccentCyan,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(24.dp)
             )
+        }
 
-            Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(14.dp))
 
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 color = ProfileColors.TextPrimary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f)
+                fontSize = 16.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+
+            Spacer(Modifier.height(2.dp))
+
+            Text(
+                text = subtitle,
+                color = ProfileColors.TextSecondary,
+                fontSize = 12.sp,
+                lineHeight = 16.sp
             )
         }
 
-        if (trailing != null) {
+        if (badge > 0) {
             Spacer(Modifier.width(8.dp))
-            trailing.invoke()
+
+            Box(
+                modifier = Modifier
+                    .sizeIn(minWidth = 24.dp, minHeight = 24.dp)
+                    .clip(CircleShape)
+                    .background(ProfileColors.OrangeNew),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = badge.toString(),
+                    color = androidx.compose.ui.graphics.Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
         }
+
+        Spacer(Modifier.width(6.dp))
+
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = ProfileColors.TextSecondary,
+            modifier = Modifier.size(22.dp)
+        )
     }
 }

@@ -40,6 +40,13 @@ class TextToSpeechHelper(context: Context) {
         isReady = resultado >= TextToSpeech.LANG_AVAILABLE
     }
 
+    // Velocidad de la voz (1.0 = normal)
+    fun setRate(rate: Float) {
+        if (!closed) {
+            engine?.setSpeechRate(rate)
+        }
+    }
+
     // Reproducir una frase
     fun speak(text: String): Boolean {
         if (closed || !isReady || text.isBlank()) return false

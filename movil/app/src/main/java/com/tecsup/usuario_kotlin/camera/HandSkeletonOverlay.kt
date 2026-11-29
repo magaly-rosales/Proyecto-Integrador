@@ -11,6 +11,9 @@ import com.tecsup.usuario_kotlin.data.model.PuntoManoDto
 
 private const val LANDMARKS_PER_HAND = 21
 
+// Proporción (ancho / alto) del fotograma de la cámara en vertical: 3 : 4
+private const val IMAGE_ASPECT = 3f / 4f
+
 // Conexiones correspondientes a una mano
 private val HAND_CONNECTIONS = listOf(
 
@@ -72,10 +75,21 @@ fun HandSkeletonOverlay(
 
     Canvas(modifier = modifier) {
 
+        // La vista previa llena el cuadro recortando el centro (FILL_CENTER);
+        // el dibujo usa la misma escala para quedar justo sobre la mano
+        val escala = maxOf(
+            size.width / IMAGE_ASPECT,
+            size.height
+        )
+        val anchoImagen = escala * IMAGE_ASPECT
+        val desplazaX = (size.width - anchoImagen) / 2f
+        val desplazaY = (size.height - escala) / 2f
+
         // Convertir coordenadas de MediaPipe
         // a coordenadas de la pantalla
         fun toOffset(punto: PuntoManoDto): Offset {
 
+            // La cámara frontal se ve como espejo en pantalla
             val normX = if (isFrontCamera) {
                 1f - punto.x
             } else {
@@ -83,8 +97,8 @@ fun HandSkeletonOverlay(
             }
 
             return Offset(
-                x = normX.coerceIn(0f, 1f) * size.width,
-                y = punto.y.coerceIn(0f, 1f) * size.height
+                x = desplazaX + normX * anchoImagen,
+                y = desplazaY + punto.y * escala
             )
         }
 

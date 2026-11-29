@@ -24,33 +24,43 @@ internal data class SenasPalette(
     val secondaryText: Color,
     val badge: Color,
     val error: Color,
-    val success: Color
+    val success: Color,
+    // Colores de la web (--t-item, --t-chip, --t-borde)
+    val item: Color,
+    val chip: Color,
+    val border: Color
 )
 
 // Tema oscuro original
 internal val DarkSenasPalette = SenasPalette(
-    background = Color(0xFF08141A),
-    card = Color(0xFF0F2129),
-    elevated = Color(0xFF132A34),
-    accent = Color(0xFF22B8CF),
+    background = Color(0xFF121417),
+    card = Color(0xFF1A1D21),
+    elevated = Color(0xFF24282D),
+    accent = Color(0xFF3AA6AE),
     text = Color(0xFFFFFFFF),
-    secondaryText = Color(0xFF8A9BA8),
+    secondaryText = Color(0xFFD3DDE0),
     badge = Color(0xFFF5B82E),
     error = Color(0xFFFF8585),
-    success = Color(0xFF4ADE80)
+    success = Color(0xFF4ADE80),
+    item = Color(0xFF121417),
+    chip = Color(0xFF24282D),
+    border = Color(0xFF2A2E33)
 )
 
 // Tema claro
 internal val LightSenasPalette = SenasPalette(
-    background = Color(0xFFF3F7F9),
+    background = Color(0xFFE2E5E8),
     card = Color(0xFFFFFFFF),
-    elevated = Color(0xFFDDE7EC),
-    accent = Color(0xFF087D91),
-    text = Color(0xFF14232D),
-    secondaryText = Color(0xFF536875),
+    elevated = Color(0xFFD3D8DC),
+    accent = Color(0xFF2F8F96),
+    text = Color(0xFF0F181D),
+    secondaryText = Color(0xFF4C5E66),
     badge = Color(0xFF8A5300),
     error = Color(0xFFB3261E),
-    success = Color(0xFF17753D)
+    success = Color(0xFF17753D),
+    item = Color(0xFFF6F7F8),
+    chip = Color(0xFFE4EFF0),
+    border = Color(0xFF9FA7AE)
 )
 
 // Paleta disponible para los componentes Compose
@@ -96,6 +106,26 @@ object ProfileColors {
     val SuccessColor: Color
         @Composable @ReadOnlyComposable
         get() = LocalSenasPalette.current.success
+
+    // Colores de la web
+    val ItemBg: Color
+        @Composable @ReadOnlyComposable
+        get() = LocalSenasPalette.current.item
+
+    val ChipBg: Color
+        @Composable @ReadOnlyComposable
+        get() = LocalSenasPalette.current.chip
+
+    val WebBorder: Color
+        @Composable @ReadOnlyComposable
+        get() = LocalSenasPalette.current.border
+
+    // Barra superior/inferior azul oscuro de la web (igual en claro y oscuro)
+    val Navy = Color(0xFF031A27)
+    val NavyPill = Color(0xFF062433)
+    val NavyText = Color(0xFFCFE3EA)
+    val NavyLine = Color(0xFF2BBCC9)
+    val OrangeNew = Color(0xFFF28C28)
 
     val BorderColor: Color
         @Composable @ReadOnlyComposable

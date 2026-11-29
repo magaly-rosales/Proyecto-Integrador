@@ -76,11 +76,6 @@ fun SenaDetailScreen(
             )
 
             // Acciones disponibles
-            PrimaryButton(
-                text = "Practicar seña",
-                onClick = onPracticeClick
-            )
-
             SecondaryButton(
                 text = "Volver al catálogo",
                 onClick = onBackClick

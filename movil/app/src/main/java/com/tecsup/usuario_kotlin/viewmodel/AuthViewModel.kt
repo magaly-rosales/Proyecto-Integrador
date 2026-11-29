@@ -5,7 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.tecsup.usuario_kotlin.data.model.ForgotPasswordRequest
+import com.tecsup.usuario_kotlin.data.model.RecuperarConfirmacionRequest
+import com.tecsup.usuario_kotlin.data.model.RecuperarSolicitudRequest
 import com.tecsup.usuario_kotlin.data.model.LoginRequest
 import com.tecsup.usuario_kotlin.data.model.RegisterRequest
 import com.tecsup.usuario_kotlin.data.remote.RetrofitClient
@@ -42,8 +43,12 @@ class AuthViewModel : ViewModel() {
     var registerSuccess by mutableStateOf(false)
         private set
 
-    // Estados de recuperación de contraseña
+    // Estados de recuperación de contraseña (código de 6 dígitos por correo)
+    // forgotPasswordSuccess = el código ya fue pedido (paso 2); recuperacionExitosa = contraseña cambiada
     var forgotPasswordSuccess by mutableStateOf(false)
+        private set
+
+    var recuperacionExitosa by mutableStateOf(false)
         private set
 
     var forgotPasswordMessage by mutableStateOf<String?>(null)
@@ -120,7 +125,8 @@ class AuthViewModel : ViewModel() {
     fun register(
         username: String,
         email: String,
-        password: String
+        password: String,
+        aceptaTerminos: Boolean
     ) = ejecutarAuth {
 
         registerSuccess = false
@@ -129,7 +135,8 @@ class AuthViewModel : ViewModel() {
             RegisterRequest(
                 nombre = username,
                 email = email,
-                password = password
+                password = password,
+                aceptaTerminos = aceptaTerminos
             )
         )
 
@@ -153,47 +160,75 @@ class AuthViewModel : ViewModel() {
         }
     }
 
-    // Recuperación de contraseña
-    fun forgotPassword(
+    // Paso 1: pedir el código de 6 dígitos (llega al correo si está registrado)
+    fun solicitarCodigo(
         email: String
     ) = ejecutarAuth {
 
-        forgotPasswordSuccess = false
         forgotPasswordMessage = null
 
-        val response = api.forgotPassword(
-            ForgotPasswordRequest(email)
+        val response = api.solicitarCodigo(
+            RecuperarSolicitudRequest(email)
         )
 
-        response.errorBody()?.close()
+        // El servidor responde { "mensaje": ... } o { "error": ... }
+        val errorServidor = leerError(response)
 
         currentCoroutineContext().ensureActive()
 
         if (response.isSuccessful) {
-            val body = response.body()
-
-            if (body != null && body.success) {
-                forgotPasswordSuccess = true
-
-                forgotPasswordMessage =
-                    "Solicitud de recuperación procesada"
-            } else {
-                errorMessage =
-                    "No se pudo confirmar la recuperación " +
-                            "de contraseña"
-            }
+            forgotPasswordSuccess = true
+            forgotPasswordMessage = response.body()?.mensaje
+                ?: "Si el correo está registrado, te enviamos un código."
         } else {
-            errorMessage = when (response.code()) {
-                404, 405 ->
-                    "La recuperación de contraseña " +
-                            "no está disponible actualmente"
+            errorMessage = errorServidor ?: NetworkErrorUtils.mensajeHttp(
+                code = response.code(),
+                predeterminado = "No se pudo enviar el código"
+            )
+        }
+    }
 
-                else -> NetworkErrorUtils.mensajeHttp(
-                    code = response.code(),
-                    predeterminado =
-                        "No se pudo procesar la solicitud"
-                )
-            }
+    // Paso 2: validar el código y guardar la nueva contraseña
+    fun confirmarRecuperacion(
+        email: String,
+        codigo: String,
+        nuevaPassword: String
+    ) = ejecutarAuth {
+
+        val response = api.confirmarRecuperacion(
+            RecuperarConfirmacionRequest(email, codigo, nuevaPassword)
+        )
+
+        val errorServidor = leerError(response)
+
+        currentCoroutineContext().ensureActive()
+
+        if (response.isSuccessful) {
+            recuperacionExitosa = true
+            forgotPasswordMessage = response.body()?.mensaje
+                ?: "Contraseña actualizada. Ya puedes iniciar sesión."
+        } else {
+            errorMessage = errorServidor ?: NetworkErrorUtils.mensajeHttp(
+                code = response.code(),
+                predeterminado = "No se pudo cambiar la contraseña"
+            )
+        }
+    }
+
+    // Lee el mensaje { "error": "..." } que envía Spring y cierra el cuerpo de la respuesta
+    private fun leerError(response: retrofit2.Response<*>): String? {
+        val cuerpo = try {
+            response.errorBody()?.string()
+        } catch (e: Exception) {
+            null
+        } finally {
+            response.errorBody()?.close()
+        }
+        if (cuerpo.isNullOrBlank()) return null
+        return try {
+            org.json.JSONObject(cuerpo).optString("error").takeIf { it.isNotBlank() }
+        } catch (e: Exception) {
+            null
         }
     }
 
@@ -249,6 +284,11 @@ class AuthViewModel : ViewModel() {
         resetForgotPasswordSuccess()
     }
 
+    // Quitar el mensaje de error al cambiar de formulario
+    fun clearError() {
+        errorMessage = null
+    }
+
     // Limpiar estado del registro
     fun resetRegisterSuccess() {
         registerSuccess = false
@@ -257,6 +297,8 @@ class AuthViewModel : ViewModel() {
     // Limpiar estado de recuperación de contraseña
     fun resetForgotPasswordSuccess() {
         forgotPasswordSuccess = false
+        recuperacionExitosa = false
+        errorMessage = null
         forgotPasswordMessage = null
     }
 }

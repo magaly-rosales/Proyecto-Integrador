@@ -18,10 +18,7 @@ import com.tecsup.usuario_kotlin.data.model.TextSize
 import com.tecsup.usuario_kotlin.data.remote.RetrofitClient
 import com.tecsup.usuario_kotlin.data.repository.NotificationRepository
 import com.tecsup.usuario_kotlin.data.repository.TranslationPreferencesRepository
-import com.tecsup.usuario_kotlin.ui.auth.ForgotPasswordScreen
-import com.tecsup.usuario_kotlin.ui.auth.LoginScreen
-import com.tecsup.usuario_kotlin.ui.auth.RegisterScreen
-import com.tecsup.usuario_kotlin.ui.home.ChangePasswordScreen
+import com.tecsup.usuario_kotlin.ui.auth.AuthScreen
 import com.tecsup.usuario_kotlin.ui.home.EditProfileScreen
 import com.tecsup.usuario_kotlin.ui.home.HomeScreen
 import com.tecsup.usuario_kotlin.ui.home.NotificationsScreen
@@ -57,7 +54,6 @@ class MainActivity : ComponentActivity() {
         "translation",
         "perfil",
         "edit_profile",
-        "change_password",
         "settings",
         "notifications_translation",
         "notifications_profile",
@@ -220,45 +216,16 @@ class MainActivity : ComponentActivity() {
                     ) {
                         when (activeScreen) {
 
-                            // Inicio de sesión
-                            "login" -> {
-                                LoginScreen(
+                            // Inicio de sesión y registro (una sola pantalla)
+                            "login", "register" -> {
+                                AuthScreen(
                                     authViewModel = authViewModel,
                                     onLoginSuccess = {
                                         currentScreen = "translation"
                                     },
-                                    onRegisterClick = {
-                                        authViewModel.resetRegisterSuccess()
-                                        currentScreen = "register"
-                                    },
                                     onForgotPasswordClick = {
                                         authViewModel.resetForgotPasswordSuccess()
                                         currentScreen = "forgot_password"
-                                    }
-                                )
-                            }
-
-                            // Registro
-                            "register" -> {
-                                RegisterScreen(
-                                    authViewModel = authViewModel,
-                                    onRegisterSuccess = {
-                                        authViewModel.resetRegisterSuccess()
-                                        currentScreen = "login"
-                                    },
-                                    onLoginClick = {
-                                        currentScreen = "login"
-                                    }
-                                )
-                            }
-
-                            // Recuperación de contraseña
-                            "forgot_password" -> {
-                                ForgotPasswordScreen(
-                                    authViewModel = authViewModel,
-                                    onBackClick = {
-                                        authViewModel.resetForgotPasswordSuccess()
-                                        currentScreen = "login"
                                     }
                                 )
                             }
@@ -273,6 +240,7 @@ class MainActivity : ComponentActivity() {
                                     key(userId) {
                                         HomeScreen(
                                             username = userName,
+                                            userPhoto = userPhoto,
                                             userId = userId,
                                             onNavigateToTranslator = {
                                                 currentScreen = "translation"
@@ -281,6 +249,27 @@ class MainActivity : ComponentActivity() {
                                                 currentScreen = "perfil"
                                             },
                                             viewModel = translationViewModel,
+
+                                            // Señas nuevas del catálogo: solo si el aviso está activado
+                                            onNewSigns = { nuevas ->
+                                                if (
+                                                    preferencesRepository
+                                                        ?.notifyNewSigns
+                                                        ?.value == true &&
+                                                    authViewModel.sessionState
+                                                        .esSesionActual(
+                                                            userId,
+                                                            sessionVersion
+                                                        )
+                                                ) {
+                                                    notificationRepository
+                                                        .notificarSenasNuevas(
+                                                            nuevas.map {
+                                                                it.id to it.nombre
+                                                            }
+                                                        )
+                                                }
+                                            },
 
                                             // Comprobar la sesión del evento
                                             onPracticeCompleted = { nombreSena ->
@@ -316,6 +305,7 @@ class MainActivity : ComponentActivity() {
                                             preferencesRepository =
                                                 preferencesRepository,
                                             userInitial = userInitial,
+                                            userPhoto = userPhoto,
                                             notificationCount =
                                                 notificationCount,
 
@@ -451,6 +441,20 @@ class MainActivity : ComponentActivity() {
 
                                             onBackClick = {
                                                 currentScreen = "perfil"
+                                            },
+                                            userName = userName,
+                                            userPhoto = userPhoto,
+                                            notificationCount =
+                                                notificationCount,
+                                            onNavigateToNotifications = {
+                                                currentScreen =
+                                                    "notifications_profile"
+                                            },
+                                            onNavigateToTraducir = {
+                                                currentScreen = "translation"
+                                            },
+                                            onNavigateToSenas = {
+                                                currentScreen = "home"
                                             }
                                         )
                                     }
@@ -467,6 +471,20 @@ class MainActivity : ComponentActivity() {
                                         UserGuideScreen(
                                             onBackClick = {
                                                 currentScreen = "perfil"
+                                            },
+                                            userName = userName,
+                                            userPhoto = userPhoto,
+                                            notificationCount =
+                                                notificationCount,
+                                            onNavigateToNotifications = {
+                                                currentScreen =
+                                                    "notifications_profile"
+                                            },
+                                            onNavigateToTraducir = {
+                                                currentScreen = "translation"
+                                            },
+                                            onNavigateToSenas = {
+                                                currentScreen = "home"
                                             }
                                         )
                                     }
@@ -481,44 +499,27 @@ class MainActivity : ComponentActivity() {
                                     onBackClick = {
                                         currentScreen = "perfil"
                                     },
-
-                                    onNavigateToChangePassword = {
-                                        profileViewModel
-                                            .resetPasswordChangeState()
-
-                                        profileViewModel
-                                            .resetPhotoUpdateState()
-
-                                        currentScreen = "change_password"
-                                    }
-                                )
-                            }
-
-                            // Cambiar contraseña
-                            "change_password" -> {
-                                ChangePasswordScreen(
-                                    profileViewModel = profileViewModel,
-
-                                    onBackClick = {
-                                        currentScreen = "edit_profile"
+                                    notificationCount = notificationCount,
+                                    onNavigateToNotifications = {
+                                        currentScreen =
+                                            "notifications_profile"
+                                    },
+                                    onNavigateToTraducir = {
+                                        currentScreen = "translation"
+                                    },
+                                    onNavigateToSenas = {
+                                        currentScreen = "home"
                                     }
                                 )
                             }
 
                             // Pantalla de respaldo
                             else -> {
-                                LoginScreen(
+                                AuthScreen(
                                     authViewModel = authViewModel,
-
                                     onLoginSuccess = {
                                         currentScreen = "translation"
                                     },
-
-                                    onRegisterClick = {
-                                        authViewModel.resetRegisterSuccess()
-                                        currentScreen = "register"
-                                    },
-
                                     onForgotPasswordClick = {
                                         authViewModel.resetForgotPasswordSuccess()
                                         currentScreen = "forgot_password"

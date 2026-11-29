@@ -38,16 +38,18 @@ import androidx.compose.ui.unit.sp
 import com.tecsup.usuario_kotlin.ui.viewmodel.AuthViewModel
 
 // Constantes de colores del diseño original
-private val DarkHeaderBg = Color(0xFF06141B)
-private val PrimaryCyan = Color(0xFF14A3A7)
-private val SubtitleGray = Color(0xFF9BB0BC)
-private val CardTitleDark = Color(0xFF0C181E)
-private val FieldLabelDark = Color(0xFF1C2A33)
-private val FieldBg = Color(0xFFF2F4F6)
-private val FieldBorder = Color(0xFFE5E9EC)
+// Mismos colores que el acceso de la web (acceso.css)
+private val DarkHeaderBg = Color(0xFF031A27)
+private val PrimaryCyan = Color(0xFF2BBCC9)
+private val LinkTeal = Color(0xFF02707A)
+private val SubtitleGray = Color(0xFFB9CDD4)
+private val CardTitleDark = Color(0xFF031A27)
+private val FieldLabelDark = Color(0xFF3A4B53)
+private val FieldBg = Color(0xFFF2F5F4)
+private val FieldBorder = Color(0xFFD5DEDB)
 private val PlaceholderGray = Color(0xFF8E9AA0)
-private val CheckboxTextDark = Color(0xFF3E4D56)
-private val CardSubtitleGray = Color(0xFF6A7B84)
+private val CheckboxTextDark = Color(0xFF3A4B53)
+private val CardSubtitleGray = Color(0xFF4C5E66)
 
 // Claves para recordar el correo del usuario
 private const val PREFS_NAME = "senasapp_preferences"
@@ -275,7 +277,7 @@ fun LoginScreen(
 
                 // Field 1: Usuario o correo
                 Text(
-                    text = "Usuario o correo",
+                    text = "Correo",
                     style = TextStyle(
                         color = FieldLabelDark,
                         fontSize = 14.sp,
@@ -390,7 +392,7 @@ fun LoginScreen(
                                 rememberMe = it
                             },
                             colors = CheckboxDefaults.colors(
-                                checkedColor = PrimaryCyan,
+                                checkedColor = DarkHeaderBg,
                                 uncheckedColor = PlaceholderGray
                             ),
                             modifier = Modifier.size(20.dp)
@@ -410,7 +412,7 @@ fun LoginScreen(
                     Text(
                         text = "¿Olvidaste tu contraseña?",
                         style = TextStyle(
-                            color = PrimaryCyan,
+                            color = LinkTeal,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             textDecoration = TextDecoration.Underline
@@ -504,7 +506,7 @@ fun LoginScreen(
                     Text(
                         text = "Regístrate",
                         style = TextStyle(
-                            color = PrimaryCyan,
+                            color = LinkTeal,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             textDecoration = TextDecoration.Underline

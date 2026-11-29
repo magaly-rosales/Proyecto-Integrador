@@ -32,6 +32,7 @@ class NotificationRepository(
 
     private val storageKey = "notifications_user_$userId"
     private val welcomeKey = "welcome_sent_$userId"
+    private val seenSignsKey = "new_signs_seen_$userId"
 
     private val _notifications = MutableStateFlow(
         cargarNotificaciones()
@@ -70,6 +71,44 @@ class NotificationRepository(
                 mensaje = "Has practicado correctamente " +
                         "la seña $nombre.",
                 tipo = NotificationType.PRACTICE
+            )
+        )
+    }
+
+    // Avisar de las señas nuevas del catálogo (cada una se avisa una sola vez)
+    fun notificarSenasNuevas(senas: List<Pair<Int, String>>) {
+        val vistas = preferences
+            .getStringSet(seenSignsKey, emptySet())
+            .orEmpty()
+
+        val pendientes = senas.filter { (id, nombre) ->
+            nombre.isNotBlank() && id.toString() !in vistas
+        }
+
+        if (pendientes.isEmpty()) return
+
+        val nombres = pendientes.map { it.second.trim() }
+
+        val mensaje = if (nombres.size == 1) {
+            "Se agregó la seña ${nombres.first()} al catálogo."
+        } else {
+            "Se agregaron ${nombres.size} señas nuevas: " +
+                    nombres.joinToString(", ") + "."
+        }
+
+        preferences.edit()
+            .putStringSet(
+                seenSignsKey,
+                vistas + pendientes.map { it.first.toString() }
+            )
+            .apply()
+
+        agregarNotificacion(
+            AppNotification(
+                titulo = if (nombres.size == 1) "¡Nueva seña!"
+                else "¡Nuevas señas!",
+                mensaje = mensaje,
+                tipo = NotificationType.NEW_SIGN
             )
         )
     }

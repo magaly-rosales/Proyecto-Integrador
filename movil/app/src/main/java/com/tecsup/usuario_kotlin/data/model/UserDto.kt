@@ -20,7 +20,8 @@ data class LoginResponse(
 data class RegisterRequest(
     val nombre: String,
     val email: String,
-    val password: String
+    val password: String,
+    val aceptaTerminos: Boolean
 )
 
 // Respuesta del registro
@@ -31,15 +32,23 @@ data class RegisterResponse(
     val error: String? = null
 )
 
-// Solicitud de recuperación de contraseña
-data class ForgotPasswordRequest(
+// Recuperación de contraseña con código de 6 dígitos enviado al correo
+// Paso 1: pedir el código
+data class RecuperarSolicitudRequest(
     val email: String
 )
 
-// Respuesta de recuperación de contraseña
-data class ForgotPasswordResponse(
-    val message: String? = null,
-    val success: Boolean = true
+// Paso 2: enviar el código y la nueva contraseña
+data class RecuperarConfirmacionRequest(
+    val email: String,
+    val codigo: String,
+    val nuevaPassword: String
+)
+
+// Respuesta de los dos pasos: { "mensaje": "..." } o { "error": "..." }
+data class RecuperarResponse(
+    val mensaje: String? = null,
+    val error: String? = null
 )
 
 // Solicitud de actualización de datos personales

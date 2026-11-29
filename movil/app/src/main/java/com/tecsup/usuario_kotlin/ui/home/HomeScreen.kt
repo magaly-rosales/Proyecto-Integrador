@@ -1,17 +1,26 @@
 package com.tecsup.usuario_kotlin.ui.home
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items as itemsFila
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,33 +28,49 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel as composeViewModel
+import coil.compose.AsyncImage
 import com.tecsup.usuario_kotlin.data.model.CategoriaCatalogoDto
 import com.tecsup.usuario_kotlin.data.model.SenaCatalogoDto
 import com.tecsup.usuario_kotlin.data.remote.RetrofitClient
 import com.tecsup.usuario_kotlin.data.repository.PracticeProgressRepository
-import com.tecsup.usuario_kotlin.ui.home.components.SenaCatalogItemCard
+import com.tecsup.usuario_kotlin.ui.home.components.SenaGridCard
+import com.tecsup.usuario_kotlin.ui.home.components.colorDeCategoria
 import com.tecsup.usuario_kotlin.ui.theme.ProfileColors
-import com.tecsup.usuario_kotlin.ui.translation.SenasBottomBar
+import com.tecsup.usuario_kotlin.ui.translation.components.SenasBottomBar
+import com.tecsup.usuario_kotlin.ui.translation.components.SenasTopBar
+import com.tecsup.usuario_kotlin.utils.CatalogMediaUtils
 import com.tecsup.usuario_kotlin.utils.NetworkErrorUtils
 import com.tecsup.usuario_kotlin.viewmodel.PracticeViewModel
 import com.tecsup.usuario_kotlin.viewmodel.TranslationViewModel
 import kotlinx.coroutines.CancellationException
+import java.text.Normalizer
+
+// Búsqueda sin distinguir tildes ni mayúsculas, como en la web
+private fun sinTildes(texto: String?): String =
+    Normalizer.normalize(texto.orEmpty(), Normalizer.Form.NFD)
+        .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+        .lowercase()
 
 @Composable
 fun HomeScreen(
     username: String,
+    userPhoto: String? = null,
     userId: Int,
     onNavigateToTranslator: () -> Unit,
     onNavigateToPerfil: () -> Unit = {},
     viewModel: TranslationViewModel,
-    onPracticeCompleted: (String) -> Unit = {}
+    onPracticeCompleted: (String) -> Unit = {},
+    onNewSigns: (List<SenaCatalogoDto>) -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -53,6 +78,8 @@ fun HomeScreen(
     val notificarPractica by rememberUpdatedState(
         onPracticeCompleted
     )
+
+    val avisarSenasNuevas by rememberUpdatedState(onNewSigns)
 
     // Repositorio de progreso
     val progressRepository = remember(
@@ -112,7 +139,7 @@ fun HomeScreen(
         mutableStateOf(false)
     }
 
-    val catalogListState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
     val categoryListState = rememberLazyListState()
 
     // Dirección del servidor
@@ -133,7 +160,7 @@ fun HomeScreen(
         }
     }
 
-    // Cargar catálogo desde Spring Boot
+    // Cargar catálogo real desde Spring Boot
     LaunchedEffect(refreshVersion) {
         isLoading = true
         errorMessage = null
@@ -165,6 +192,9 @@ fun HomeScreen(
                 else -> {
                     categorias = body.categorias
                     senas = body.senas
+
+                    // Avisar de las señas nuevas (si el usuario lo permite)
+                    avisarSenasNuevas(body.senas.filter { it.nueva })
 
                     // Obtener dirección real de la petición
                     apiUrl = response.raw()
@@ -323,30 +353,36 @@ fun HomeScreen(
         selectedCategoryId,
         searchQuery
     ) {
+        val consulta = sinTildes(searchQuery.trim())
+
         senas.filter { sena ->
-            val matchesCat =
+            val coincideCategoria =
                 selectedCategoryId == null ||
                         sena.idCategoria == selectedCategoryId
 
-            val matchesText =
-                searchQuery.isBlank() ||
-                        sena.nombre.contains(
-                            searchQuery,
-                            ignoreCase = true
-                        ) ||
-                        (
-                                sena.descripcion?.contains(
-                                    searchQuery,
-                                    ignoreCase = true
-                                ) == true
-                                )
+            val coincideTexto =
+                consulta.isEmpty() ||
+                        sinTildes(sena.nombre).contains(consulta)
 
-            matchesCat && matchesText
+            coincideCategoria && coincideTexto
         }
     }
 
+    val tituloLista = categorias
+        .firstOrNull { it.id == selectedCategoryId }
+        ?.nombre ?: "Todas las señas"
+
     Scaffold(
         containerColor = ProfileColors.BgDark,
+        topBar = {
+            SenasTopBar(
+                userInitial = username.trim()
+                    .firstOrNull()?.uppercase() ?: "U",
+                notificationCount = 0,
+                onNotificationsClick = null,
+                userPhoto = userPhoto
+            )
+        },
         bottomBar = {
             SenasBottomBar(
                 selectedTab = 1,
@@ -357,222 +393,259 @@ fun HomeScreen(
         }
     ) { innerPadding ->
 
-        Column(
+        LazyVerticalGrid(
+            state = gridState,
+            columns = GridCells.Fixed(2),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(
-                    horizontal = 16.dp,
-                    vertical = 12.dp
-                ),
-            verticalArrangement =
-                Arrangement.spacedBy(12.dp)
+                .padding(innerPadding),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 14.dp,
+                bottom = 24.dp
+            ),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Cabecera del catálogo
-            CatalogHeader(
-                totalSenas = senasFiltradas.size,
-                isLoading = isLoading,
-                onRefresh = cargarCatalogo
-            )
-
-            // Acceso al progreso del usuario
-            OutlinedButton(
-                onClick = {
-                    showProgress = true
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(
-                    1.dp,
-                    ProfileColors.AccentCyan.copy(
-                        alpha = 0.6f
-                    )
-                ),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = ProfileColors.CardDark,
-                    contentColor = ProfileColors.AccentCyan
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.EmojiEvents,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp)
-                )
-
-                Spacer(Modifier.width(8.dp))
-
-                Text(
-                    text = "Mi progreso",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-
-                Text(
-                    text = "${progress.size} señas",
-                    color = ProfileColors.TextSecondary,
-                    fontSize = 12.sp
-                )
-            }
-
             // Buscador
-            CatalogSearchField(
-                searchQuery = searchQuery,
-                onSearchChange = {
-                    searchQuery = it
-                }
-            )
-
-            // Filtros de categorías
-            if (categorias.isNotEmpty()) {
-                LazyRow(
-                    state = categoryListState,
-                    horizontalArrangement =
-                        Arrangement.spacedBy(8.dp)
-                ) {
-                    item {
-                        CategoryChip(
-                            label = "Todas",
-                            selected =
-                                selectedCategoryId == null,
-                            onClick = {
-                                selectedCategoryId = null
-                            }
-                        )
-                    }
-
-                    items(categorias) { categoria ->
-                        CategoryChip(
-                            label =
-                                "${categoria.nombre} (${categoria.total})",
-                            selected =
-                                selectedCategoryId == categoria.id,
-                            onClick = {
-                                selectedCategoryId = categoria.id
-                            }
-                        )
-                    }
-                }
+            item(
+                key = "buscador",
+                span = { GridItemSpan(maxLineSpan) }
+            ) {
+                CatalogSearchField(
+                    searchQuery = searchQuery,
+                    onSearchChange = { searchQuery = it }
+                )
             }
 
-            // Contenido principal
-            when {
-                isLoading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+            // Categorías reales, con su color e imagen
+            if (categorias.isNotEmpty()) {
+                item(
+                    key = "categorias",
+                    span = { GridItemSpan(maxLineSpan) }
+                ) {
+                    LazyRow(
+                        state = categoryListState,
+                        horizontalArrangement =
+                            Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(
-                            horizontalAlignment =
-                                Alignment.CenterHorizontally,
-                            verticalArrangement =
-                                Arrangement.spacedBy(12.dp)
-                        ) {
-                            CircularProgressIndicator(
-                                color = ProfileColors.AccentCyan
-                            )
-
-                            Text(
-                                text = "Cargando catálogo...",
-                                color = ProfileColors.TextSecondary,
-                                fontSize = 13.sp
+                        item {
+                            CategoryChip(
+                                nombre = "Todas",
+                                color = ProfileColors.AccentCyan,
+                                imagenUrl = null,
+                                esTodas = true,
+                                hayNuevas = false,
+                                selected = selectedCategoryId == null,
+                                onClick = {
+                                    selectedCategoryId = null
+                                }
                             )
                         }
-                    }
-                }
 
-                errorMessage != null -> {
-                    CatalogError(
-                        message = errorMessage
-                            ?: "No se pudo cargar el catálogo",
-                        onRetry = cargarCatalogo
-                    )
-                }
-
-                senasFiltradas.isEmpty() -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "No se encontraron señas registradas",
-                            color = ProfileColors.TextSecondary,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
-                else -> {
-                    LazyColumn(
-                        state = catalogListState,
-                        verticalArrangement =
-                            Arrangement.spacedBy(10.dp),
-                        contentPadding =
-                            PaddingValues(bottom = 16.dp)
-                    ) {
-                        items(
-                            items = senasFiltradas,
-                            key = { sena -> sena.id }
-                        ) { sena ->
-
-                            SenaCatalogItemCard(
-                                sena = sena,
-                                apiUrl = apiUrl,
-                                onPracticeClick = {
-                                    showPractice = false
-                                    selectedSenaId = sena.id
+                        itemsFila(categorias) { categoria ->
+                            CategoryChip(
+                                nombre = categoria.nombre,
+                                color = colorDeCategoria(
+                                    categoria.color,
+                                    ProfileColors.AccentCyan
+                                ),
+                                imagenUrl = apiUrl?.let {
+                                    CatalogMediaUtils.resolverUrlMedia(
+                                        categoria.imagen,
+                                        it
+                                    )
+                                },
+                                esTodas = false,
+                                hayNuevas = categoria.hayNuevas,
+                                selected =
+                                    selectedCategoryId == categoria.id,
+                                onClick = {
+                                    selectedCategoryId = categoria.id
                                 }
                             )
                         }
                     }
                 }
             }
-        }
-    }
-}
 
-// Cabecera del catálogo
-@Composable
-private fun CatalogHeader(
-    totalSenas: Int,
-    isLoading: Boolean,
-    onRefresh: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement =
-            Arrangement.SpaceBetween,
-        verticalAlignment =
-            Alignment.CenterVertically
-    ) {
-        Column(
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(
-                text = "Diccionario de Señas",
-                color = ProfileColors.TextPrimary,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
-            )
+            // Título y cantidad de señas
+            item(
+                key = "titulo",
+                span = { GridItemSpan(maxLineSpan) }
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = tituloLista,
+                        color = ProfileColors.TextPrimary,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
 
-            Text(
-                text = "$totalSenas señas disponibles",
-                color = ProfileColors.TextSecondary,
-                fontSize = 12.sp
-            )
-        }
+                    Spacer(Modifier.width(12.dp))
 
-        IconButton(
-            onClick = onRefresh,
-            enabled = !isLoading
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Refresh,
-                contentDescription = "Actualizar catálogo",
-                tint = ProfileColors.AccentCyan
-            )
+                    HorizontalDivider(
+                        modifier = Modifier.weight(1f),
+                        color = ProfileColors.WebBorder
+                    )
+
+                    Spacer(Modifier.width(12.dp))
+
+                    Text(
+                        text = if (senasFiltradas.size == 1) "1 seña"
+                        else "${senasFiltradas.size} señas",
+                        color = ProfileColors.TextSecondary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+
+                    IconButton(
+                        onClick = cargarCatalogo,
+                        enabled = !isLoading,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = "Actualizar catálogo",
+                            tint = ProfileColors.AccentCyan,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            // Acceso al progreso del usuario
+            item(
+                key = "progreso",
+                span = { GridItemSpan(maxLineSpan) }
+            ) {
+                OutlinedButton(
+                    onClick = { showProgress = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        ProfileColors.AccentCyan.copy(alpha = 0.6f)
+                    ),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = ProfileColors.CardDark,
+                        contentColor = ProfileColors.AccentCyan
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.EmojiEvents,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp)
+                    )
+
+                    Spacer(Modifier.width(8.dp))
+
+                    Text(
+                        text = "Mi progreso",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Text(
+                        text = "${progress.size} señas",
+                        color = ProfileColors.TextSecondary,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+
+            // Contenido principal
+            when {
+                isLoading -> {
+                    item(
+                        key = "cargando",
+                        span = { GridItemSpan(maxLineSpan) }
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 48.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment =
+                                    Alignment.CenterHorizontally,
+                                verticalArrangement =
+                                    Arrangement.spacedBy(12.dp)
+                            ) {
+                                CircularProgressIndicator(
+                                    color = ProfileColors.AccentCyan
+                                )
+
+                                Text(
+                                    text = "Cargando señas…",
+                                    color = ProfileColors.TextSecondary,
+                                    fontSize = 13.sp
+                                )
+                            }
+                        }
+                    }
+                }
+
+                errorMessage != null -> {
+                    item(
+                        key = "error",
+                        span = { GridItemSpan(maxLineSpan) }
+                    ) {
+                        CatalogError(
+                            message = errorMessage
+                                ?: "No se pudo cargar el catálogo",
+                            onRetry = cargarCatalogo
+                        )
+                    }
+                }
+
+                senasFiltradas.isEmpty() -> {
+                    item(
+                        key = "vacio",
+                        span = { GridItemSpan(maxLineSpan) }
+                    ) {
+                        Text(
+                            text = if (senas.isEmpty()) {
+                                "Todavía no hay señas entrenadas."
+                            } else {
+                                "No se encontraron señas con ese filtro."
+                            },
+                            color = ProfileColors.TextSecondary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 40.dp)
+                        )
+                    }
+                }
+
+                else -> {
+                    items(
+                        items = senasFiltradas,
+                        key = { sena -> sena.id }
+                    ) { sena ->
+                        SenaGridCard(
+                            sena = sena,
+                            apiUrl = apiUrl,
+                            onClick = {
+                                showPractice = false
+                                selectedSenaId = sena.id
+                            }
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -590,7 +663,7 @@ private fun CatalogSearchField(
 
         placeholder = {
             Text(
-                text = "Buscar seña o frase...",
+                text = "Buscar seña... ej. gracias",
                 color = ProfileColors.TextSecondary
             )
         },
@@ -604,23 +677,28 @@ private fun CatalogSearchField(
         },
 
         singleLine = true,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
 
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = ProfileColors.CardDark,
             unfocusedContainerColor = ProfileColors.CardDark,
             focusedBorderColor = ProfileColors.AccentCyan,
-            unfocusedBorderColor = ProfileColors.CardElevated,
+            unfocusedBorderColor = ProfileColors.WebBorder,
             focusedTextColor = ProfileColors.TextPrimary,
             unfocusedTextColor = ProfileColors.TextPrimary
         )
     )
 }
 
-// Filtro individual de categoría
+// Categoría: cuadro con su color e imagen, como en la web.
+// La seleccionada va en azul oscuro con texto blanco.
 @Composable
 private fun CategoryChip(
-    label: String,
+    nombre: String,
+    color: Color,
+    imagenUrl: String?,
+    esTodas: Boolean,
+    hayNuevas: Boolean,
     selected: Boolean,
     onClick: () -> Unit
 ) {
@@ -628,46 +706,77 @@ private fun CategoryChip(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .clickable(onClick = onClick),
-
         shape = RoundedCornerShape(50),
-
-        color = if (selected) {
-            ProfileColors.AccentCyan
-        } else {
-            ProfileColors.CardDark
-        },
-
+        color = if (selected) ProfileColors.Navy
+        else ProfileColors.CardDark,
         border = BorderStroke(
             1.dp,
-            if (selected) {
-                ProfileColors.AccentCyan
-            } else {
-                ProfileColors.CardElevated
-            }
+            if (selected) ProfileColors.Navy
+            else ProfileColors.WebBorder
         )
     ) {
-        Text(
-            text = label,
-
-            color = if (selected) {
-                ProfileColors.BgDark
-            } else {
-                ProfileColors.TextPrimary
-            },
-
-            fontSize = 12.sp,
-
-            fontWeight = if (selected) {
-                FontWeight.Bold
-            } else {
-                FontWeight.Medium
-            },
-
+        Row(
             modifier = Modifier.padding(
-                horizontal = 14.dp,
-                vertical = 8.dp
+                start = 6.dp,
+                end = 14.dp,
+                top = 6.dp,
+                bottom = 6.dp
+            ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(color),
+                contentAlignment = Alignment.Center
+            ) {
+                when {
+                    esTodas -> Icon(
+                        imageVector = Icons.Outlined.GridView,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+
+                    imagenUrl != null -> AsyncImage(
+                        model = imagenUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+
+                    else -> Icon(
+                        imageVector = Icons.Rounded.PanTool,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.width(8.dp))
+
+            Text(
+                text = nombre,
+                color = if (selected) Color.White
+                else ProfileColors.TextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
             )
-        )
+
+            if (hayNuevas) {
+                Spacer(Modifier.width(6.dp))
+
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(ProfileColors.OrangeNew)
+                )
+            }
+        }
     }
 }
 
@@ -679,7 +788,7 @@ private fun CatalogError(
 ) {
     Box(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -715,8 +824,8 @@ private fun CatalogError(
             Button(
                 onClick = onRetry,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ProfileColors.AccentCyan,
-                    contentColor = ProfileColors.BgDark
+                    containerColor = ProfileColors.Navy,
+                    contentColor = ProfileColors.NavyLine
                 )
             ) {
                 Icon(

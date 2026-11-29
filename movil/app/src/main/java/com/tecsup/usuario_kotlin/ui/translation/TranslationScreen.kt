@@ -38,6 +38,7 @@ fun TranslationScreen(
     userId: Int,
     preferencesRepository: TranslationPreferencesRepository,
     userInitial: String = "M",
+    userPhoto: String? = null,
     notificationCount: Int = 0,
     onNavigateToSenas: () -> Unit = {},
     onNavigateToPerfil: () -> Unit = {},
@@ -75,6 +76,9 @@ fun TranslationScreen(
 
     // Preferencias compartidas
     val outputMode by preferencesRepository.outputMode
+        .collectAsStateWithLifecycle()
+
+    val voiceSpeed by preferencesRepository.voiceSpeed
         .collectAsStateWithLifecycle()
 
     var showClearDialog by remember(userId) {
@@ -143,6 +147,11 @@ fun TranslationScreen(
             helper.close()
             speechHelper = null
         }
+    }
+
+    // Aplicar la velocidad de voz elegida en Ajustes
+    LaunchedEffect(speechHelper, voiceSpeed) {
+        speechHelper?.setRate(voiceSpeed.rate)
     }
 
     // Ciclo de vida de la pantalla
@@ -248,25 +257,15 @@ fun TranslationScreen(
     }
 
     // Etiqueta de reconocimiento
+    // Solo se muestra la etiqueta cuando la seña ya fue reconocida
+    // (sin contador de cuadros), igual que en la web
     val badgeText = when {
         handLandmarks.isEmpty() ->
             "BUSCANDO SEÑA..."
 
-        dynamicRecognition &&
-                RecognitionUtils.esNombreValido(currentSign) ->
-            "MOV. · ${currentSign.uppercase()}"
-
-        recognizingSequence ->
-            "ANALIZANDO MOV."
-
-        (
-                currentSign == "Esperando seña..." ||
-                        !RecognitionUtils.esNombreValido(currentSign)
-                ) && frameCount > 0 ->
-            "MOV. $frameCount/${SequenceBuffer.WINDOW_SIZE}"
-
         currentSign.isBlank() ||
-                currentSign == "Esperando seña..." ->
+                currentSign == "Esperando seña..." ||
+                !RecognitionUtils.esNombreValido(currentSign) ->
             "BUSCANDO SEÑA..."
 
         confidence != null ->
@@ -284,7 +283,8 @@ fun TranslationScreen(
                 userInitial = userInitial,
                 notificationCount = notificationCount,
                 onNotificationsClick =
-                    onNavigateToNotifications
+                    onNavigateToNotifications,
+                userPhoto = userPhoto
             )
         },
 
@@ -396,6 +396,18 @@ fun TranslationScreen(
 
                     onClearClick = {
                         viewModel.limpiarFrase()
+                    },
+
+                    // Chips con las frases recientes reales del usuario
+                    recientes = frasesRecientes,
+
+                    onRepeatRecent = { frase ->
+                        viewModel.cargarFrase(frase.palabras)
+
+                        ejecutarSalida(
+                            palabras = frase.palabras,
+                            desdeHistorial = true
+                        )
                     }
                 )
             }

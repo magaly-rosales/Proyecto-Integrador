@@ -7,7 +7,8 @@ import java.util.UUID
 
 enum class NotificationType {
     WELCOME,
-    PRACTICE
+    PRACTICE,
+    NEW_SIGN
 }
 
 data class AppNotification(

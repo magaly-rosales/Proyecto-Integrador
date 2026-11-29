@@ -1,5 +1,7 @@
 package com.tecsup.usuario_kotlin.ui.translation.components
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Person
@@ -18,16 +20,23 @@ fun SenasBottomBar(
     onSelectSenas: () -> Unit,
     onSelectPerfil: () -> Unit
 ) {
+    // Mismo estilo del menú de la web: fondo azul oscuro y píldora activa
     val navColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = ProfileColors.AccentCyan,
-        selectedTextColor = ProfileColors.AccentCyan,
-        unselectedIconColor = ProfileColors.TextSecondary,
-        unselectedTextColor = ProfileColors.TextSecondary,
-        indicatorColor = Color.Transparent
+        selectedIconColor = Color.White,
+        selectedTextColor = Color.White,
+        unselectedIconColor = ProfileColors.NavyText,
+        unselectedTextColor = ProfileColors.NavyText,
+        indicatorColor = ProfileColors.AccentCyan.copy(alpha = 0.35f)
+    )
+
+    Column {
+    HorizontalDivider(
+        color = ProfileColors.NavyLine.copy(alpha = 0.45f),
+        thickness = 1.dp
     )
 
     NavigationBar(
-        containerColor = ProfileColors.BgDark,
+        containerColor = ProfileColors.Navy,
         tonalElevation = 0.dp
     ) {
         NavigationBarItem(
@@ -39,7 +48,7 @@ fun SenasBottomBar(
                     contentDescription = "Traducir"
                 )
             },
-            label = { Text("Traducir", fontSize = 12.sp) },
+            label = { Text("Traducir", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
             colors = navColors
         )
 
@@ -52,7 +61,7 @@ fun SenasBottomBar(
                     contentDescription = "Señas"
                 )
             },
-            label = { Text("Señas", fontSize = 12.sp) },
+            label = { Text("Señas", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
             colors = navColors
         )
 
@@ -65,8 +74,9 @@ fun SenasBottomBar(
                     contentDescription = "Perfil"
                 )
             },
-            label = { Text("Perfil", fontSize = 12.sp) },
+            label = { Text("Perfil", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
             colors = navColors
         )
+    }
     }
 }

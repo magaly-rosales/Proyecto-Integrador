@@ -1,14 +1,17 @@
-"""Manejo de archivos de las señas: imagen y video (se guardan en /media)."""
+
+"""Manejo de archivos de las señas: imagen y video."""
 import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.files.storage import default_storage
+from django.core.files.storage import default_storage, storages
 
 from .models import VideoReferencia
 
 EXTENSIONES_IMAGEN = ('jpg', 'jpeg', 'png')
 MAX_IMAGEN_MB = 2
+
+CATALOGO_URL = 'https://bkafwegofmsmctbzltmo.supabase.co/storage/v1/object/public/senas-media/'
 
 
 def validar_imagen(archivo):
@@ -22,8 +25,8 @@ def validar_imagen(archivo):
 def guardar_imagen(archivo):
     """Guarda la imagen y devuelve la ruta que se almacena en sena.imagen."""
     ext = archivo.name.rsplit('.', 1)[-1].lower()
-    ruta = default_storage.save(f'imagenes_senas/{uuid.uuid4()}.{ext}', archivo)
-    return settings.MEDIA_URL + ruta
+    ruta = storages['catalogo'].save(f'imagenes_senas/{uuid.uuid4()}.{ext}', archivo)
+    return CATALOGO_URL + ruta
 
 
 def guardar_foto_perfil(archivo):
@@ -35,16 +38,18 @@ def guardar_foto_perfil(archivo):
 
 def guardar_video(sena, archivo):
     """Guarda el video y su ruta en la tabla video_referencia."""
-    ruta = default_storage.save(f'videos_senas/{uuid.uuid4()}.mp4', archivo)
+    ruta = storages['catalogo'].save(f'videos_senas/{uuid.uuid4()}.mp4', archivo)
     VideoReferencia.objects.create(
         sena=sena,
-        url_video=settings.MEDIA_URL + ruta,
+        url_video=CATALOGO_URL + ruta,
         formato='mp4',
         tamano_mb=round(archivo.size / (1024 * 1024), 2),
     )
 
 
 def borrar_archivo(url):
-    """Borra un archivo de /media a partir de la ruta guardada (si existe)."""
-    if url and url.startswith(settings.MEDIA_URL):
+    """Borra un archivo a partir de la ruta guardada (si existe)."""
+    if url and url.startswith(CATALOGO_URL):
+        storages['catalogo'].delete(url[len(CATALOGO_URL):])
+    elif url and url.startswith(settings.MEDIA_URL):
         default_storage.delete(url[len(settings.MEDIA_URL):])

@@ -3,6 +3,8 @@ package com.tecsup.usuario_kotlin.data.remote
 import android.os.Build
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
     // Celular físico: pon aquí la IPv4 de tu PC (CMD -> ipconfig). Celular y PC en el mismo Wi-Fi.
@@ -18,12 +20,18 @@ object RetrofitClient {
             Build.HARDWARE.contains("ranchu") ||
             Build.HARDWARE.contains("goldfish")
 
-    private val BASE_URL: String =
-        if (esEmulador) "http://10.0.2.2:8081/" else "http://$IP_PC:8081/"
+    private const val BASE_URL = "https://senasapp-usuario-api.onrender.com/"
+
+    private val clienteHttp = OkHttpClient.Builder()
+        .connectTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(90, TimeUnit.SECONDS)
+        .writeTimeout(60, TimeUnit.SECONDS)
+        .build()
 
     val apiService: ApiService by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
+            .client(clienteHttp)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(ApiService::class.java)

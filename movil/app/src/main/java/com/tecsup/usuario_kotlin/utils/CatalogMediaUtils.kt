@@ -8,6 +8,8 @@ object CatalogMediaUtils {
     private const val MEDIA_PORT = 8000
     private const val MEDIA_PATH = "/media/"
 
+    private const val MEDIA_PRODUCCION = "https://bkafwegofmsmctbzltmo.supabase.co/storage/v1/object/public/senas-media/"
+
     private val localHosts = setOf(
         "localhost",
         "127.0.0.1",
@@ -20,6 +22,10 @@ object CatalogMediaUtils {
 
         val api = apiUrl.toHttpUrlOrNull()
             ?: return null
+
+        if (api.host == "senasapp-usuario-api.onrender.com") {
+            return MEDIA_PRODUCCION.toHttpUrlOrNull()
+        }
 
         return api.newBuilder()
             .port(MEDIA_PORT)
@@ -94,7 +100,7 @@ object CatalogMediaUtils {
         if (
             resultado.host != baseMedia.host ||
             resultado.port != baseMedia.port ||
-            !resultado.encodedPath.startsWith(MEDIA_PATH)
+            !resultado.encodedPath.startsWith(baseMedia.encodedPath)
         ) {
             return null
         }

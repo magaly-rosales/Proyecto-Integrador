@@ -13,7 +13,10 @@ import java.util.Map;
 
 // Catálogo "Señas disponibles": solo señas entrenadas, con sus categorías y el total por categoría.
 // Todo se calcula aquí; la web solo muestra lo que recibe.
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = {
+        "http://localhost:5173",
+        "${WEB_USUARIO_URL:http://localhost:5173}"
+})
 @RestController
 @RequestMapping("/api/catalogo")
 public class CatalogoController {

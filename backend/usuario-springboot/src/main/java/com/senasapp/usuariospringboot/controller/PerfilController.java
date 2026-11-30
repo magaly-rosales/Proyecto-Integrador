@@ -12,7 +12,10 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.function.Supplier;
 
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = {
+        "http://localhost:5173",
+        "${WEB_USUARIO_URL:http://localhost:5173}"
+})
 @RestController
 @RequestMapping("/api/perfil")
 public class PerfilController {

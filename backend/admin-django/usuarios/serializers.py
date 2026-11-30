@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from django.core.files.storage import storages
 
 from senas.auth import es_admin
 from senas.models import Usuario
@@ -26,6 +27,8 @@ class UsuarioSerializer(serializers.ModelSerializer):
         ruta = (obj.foto or '').strip()
         if not ruta:
             return None
+        if ruta.startswith('privado:fotos_perfil/'):
+            return storages['perfiles'].url(ruta[len('privado:'):])
         if ruta.startswith(('http://', 'https://', 'data:')):
             return ruta
         request = self.context.get('request')

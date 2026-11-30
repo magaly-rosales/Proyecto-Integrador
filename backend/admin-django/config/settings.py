@@ -168,6 +168,16 @@ STORAGES = {
     },
 }
 
+STORAGES['perfiles'] = {
+    'BACKEND': 'storages.backends.s3.S3Storage',
+    'OPTIONS': {
+        **STORAGES['catalogo']['OPTIONS'],
+        'bucket_name': 'perfiles-media',
+        'querystring_auth': True,
+        'querystring_expire': 3600,
+    },
+}
+
 # Límite de tamaño en memoria para solicitudes (50MB en bytes)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 52428800
 FILE_UPLOAD_MAX_MEMORY_SIZE = 52428800

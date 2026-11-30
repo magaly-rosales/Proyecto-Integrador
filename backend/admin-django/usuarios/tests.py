@@ -1,13 +1,15 @@
 """Pruebas de la app usuarios (lista, activar/desactivar cuentas y perfil del administrador)."""
 import os
+from unittest.mock import patch
 
 from django.test import SimpleTestCase
 from rest_framework.test import APIClient, APITestCase
 
+from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from config.pruebas_comunes import (
-    CarpetaMediaTemporal, cliente_de, crear_admin, crear_usuario, imagen_png, ruta_en_disco,
+    CarpetaMediaTemporal, cliente_de, crear_admin, crear_usuario, imagen_png,
 )
 from senas.models import Usuario
 
@@ -95,6 +97,16 @@ class PerfilApiTests(CarpetaMediaTemporal, APITestCase):
         self.admin = crear_admin()  # contraseña: admin123
         self.cliente = cliente_de(self.admin)
 
+        self.almacenamiento = FileSystemStorage(
+            location=self._media,
+            base_url='https://perfiles.example.invalid/'
+        )
+
+        for modulo in ('senas.archivos.storages', 'usuarios.serializers.storages'):
+            parche = patch(modulo, {'perfiles': self.almacenamiento})
+            parche.start()
+            self.addCleanup(parche.stop)
+
     def _password(self, actual='admin123', nueva='nueva-clave1', confirmar='nueva-clave1'):
         return self.cliente.post('/api/perfil/password/',
                                  {'actual': actual, 'nueva': nueva, 'confirmar': confirmar}, format='json')
@@ -133,19 +145,22 @@ class PerfilApiTests(CarpetaMediaTemporal, APITestCase):
         self.assertEqual(r.status_code, 200, r.content)
         self.assertTrue(r.data['data']['foto'].startswith('http'))
         self.admin.refresh_from_db()
-        self.assertTrue(os.path.exists(ruta_en_disco(self.admin.foto)))
+        self.assertTrue(self.admin.foto.startswith('privado:fotos_perfil/'))
+        ruta = self.admin.foto.removeprefix('privado:')
+        self.assertEqual(r.data['data']['foto'], self.almacenamiento.url(ruta))
+        self.assertTrue(os.path.exists(self.almacenamiento.path(ruta)))
 
     def test_cambiar_la_foto_borra_la_anterior(self):
         self._subir_foto()
         self.admin.refresh_from_db()
-        vieja = ruta_en_disco(self.admin.foto)
+        vieja = self.almacenamiento.path(self.admin.foto.removeprefix('privado:'))
         self._subir_foto(imagen_png('otra.png'))
         self.assertFalse(os.path.exists(vieja))
 
     def test_quitar_la_foto_la_borra(self):
         self._subir_foto()
         self.admin.refresh_from_db()
-        archivo = ruta_en_disco(self.admin.foto)
+        archivo = self.almacenamiento.path(self.admin.foto.removeprefix('privado:'))
         r = self.cliente.delete('/api/perfil/foto/')
         self.assertEqual(r.status_code, 200, r.content)
         self.assertIsNone(r.data['data']['foto'])

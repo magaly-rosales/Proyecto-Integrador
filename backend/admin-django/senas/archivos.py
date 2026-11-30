@@ -32,8 +32,8 @@ def guardar_imagen(archivo):
 def guardar_foto_perfil(archivo):
     """Guarda la foto de perfil y devuelve la ruta que se almacena en usuario.foto."""
     ext = archivo.name.rsplit('.', 1)[-1].lower()
-    ruta = default_storage.save(f'fotos_perfil/{uuid.uuid4()}.{ext}', archivo)
-    return settings.MEDIA_URL + ruta
+    ruta = storages['perfiles'].save(f'fotos_perfil/{uuid.uuid4()}.{ext}', archivo)
+    return 'privado:' + ruta
 
 
 def guardar_video(sena, archivo):
@@ -49,7 +49,9 @@ def guardar_video(sena, archivo):
 
 def borrar_archivo(url):
     """Borra un archivo a partir de la ruta guardada (si existe)."""
-    if url and url.startswith(CATALOGO_URL):
+    if url and url.startswith('privado:fotos_perfil/'):
+        storages['perfiles'].delete(url[len('privado:'):])
+    elif url and url.startswith(CATALOGO_URL):
         storages['catalogo'].delete(url[len(CATALOGO_URL):])
     elif url and url.startswith(settings.MEDIA_URL):
         default_storage.delete(url[len(settings.MEDIA_URL):])

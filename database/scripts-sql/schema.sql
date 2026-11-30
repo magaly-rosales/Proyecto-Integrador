@@ -48,3 +48,10 @@ CREATE TABLE muestra_secuencia (
     num_cuadros INT NOT NULL,
     fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS registro_traduccion (
+    id_registro SERIAL PRIMARY KEY,
+    id_sena INT REFERENCES sena(id_sena),
+    nombre_sena VARCHAR(100) NOT NULL,
+    fecha_hora TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

@@ -34,3 +34,12 @@ SET id_categoria = c.id_categoria
 FROM categoria c
 WHERE s.categoria = c.nombre AND s.id_categoria IS NULL;
 ALTER TABLE categoria ADD COLUMN IF NOT EXISTS imagen VARCHAR(255);
+
+INSERT INTO categoria (nombre, color, icono)
+VALUES
+    ('Saludos', '#2BBCC9', 'hand'),
+    ('Cortesía', '#3B82F6', 'heart'),
+    ('Necesidades', '#22C55E', 'star'),
+    ('Acción', '#F59E0B', 'zap'),
+    ('Respuestas', '#8B5CF6', 'message')
+ON CONFLICT (nombre) DO NOTHING;

@@ -8,6 +8,7 @@ import com.senasapp.usuariospringboot.model.Usuario;
 import com.senasapp.usuariospringboot.repository.UsuarioRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.util.NoSuchElementException;
 import java.util.regex.Pattern;
@@ -75,8 +76,14 @@ public class PerfilService {
     }
 
     private Usuario buscar(Integer id) {
-        return repositorio.findById(id)
+        Usuario usuario = repositorio.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Usuario no encontrado"));
+
+        if (!usuario.isActivo()) {
+            throw new AccessDeniedException("Tu cuenta está desactivada");
+        }
+
+        return usuario;
     }
 
     private String limpiar(String texto) {

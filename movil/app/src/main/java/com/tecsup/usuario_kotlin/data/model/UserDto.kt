@@ -7,13 +7,15 @@ data class LoginRequest(
 )
 
 // Respuesta del inicio de sesión
+// Respuesta del inicio de sesión
 data class LoginResponse(
     val idUsuario: Int? = null,
     val nombre: String? = null,
     val email: String? = null,
     val rol: String? = null,
     val foto: String? = null,
-    val tokenAdmin: String? = null
+    val tokenAdmin: String? = null,
+    val tokenUsuario: String? = null
 )
 
 // Solicitud de registro

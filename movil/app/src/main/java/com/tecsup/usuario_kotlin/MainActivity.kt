@@ -1,6 +1,7 @@
 package com.tecsup.usuario_kotlin
 
 import android.os.Bundle
+import android.util.Base64
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -34,6 +35,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
 
@@ -70,11 +73,15 @@ class MainActivity : ComponentActivity() {
             val sessionVersion =
                 authViewModel.sessionState.generation
 
+            val tokenUsuario =
+                authViewModel.sessionState.user?.tokenUsuario
+
             // Comprobar que exista una sesión válida
             val hasValidSession =
                 authViewModel.loginSuccess &&
                         userId != null &&
-                        userId > 0
+                        userId > 0 &&
+                        !tokenUsuario.isNullOrBlank()
 
             // Preferencias independientes por sesión
             val preferencesRepository = remember(
@@ -162,6 +169,51 @@ class MainActivity : ComponentActivity() {
                     stateSaver = screenSaver
                 ) {
                     mutableStateOf("login")
+                }
+
+                LaunchedEffect(userId, sessionVersion, tokenUsuario) {
+
+                    if (userId == null || tokenUsuario.isNullOrBlank()) {
+                        return@LaunchedEffect
+                    }
+
+                    val expiracion = runCatching {
+                        val payload = tokenUsuario.split('.')[1]
+
+                        val contenido = String(
+                            Base64.decode(
+                                payload,
+                                Base64.URL_SAFE or
+                                        Base64.NO_WRAP or
+                                        Base64.NO_PADDING
+                            ),
+                            Charsets.UTF_8
+                        )
+
+                        JSONObject(contenido).getLong("exp") * 1000L
+
+                    }.getOrDefault(0L)
+
+                    delay(
+                        (expiracion - System.currentTimeMillis())
+                            .coerceAtLeast(0L)
+                    )
+
+                    if (
+                        authViewModel.sessionState.esSesionActual(
+                            userId,
+                            sessionVersion
+                        )
+                    ) {
+                        cerrarSesion()
+                        currentScreen = "login"
+
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Tu sesión ha vencido. Inicia sesión nuevamente.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
 
                 // Validación centralizada de navegación

@@ -95,8 +95,9 @@ class AuthViewModel : ViewModel() {
 
         val user = response.body()
         val id = user?.idUsuario
+        val token = user?.tokenUsuario
 
-        if (user == null || id == null || id <= 0) {
+        if (user == null || id == null || id <= 0 || token.isNullOrBlank()) {
             errorMessage =
                 "El servidor devolvió una sesión no válida"
 
@@ -116,7 +117,8 @@ class AuthViewModel : ViewModel() {
                         ""
                     },
                 rol = user.rol,
-                foto = user.foto
+                foto = user.foto,
+                tokenUsuario = token
             )
         )
     }

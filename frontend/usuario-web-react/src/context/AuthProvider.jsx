@@ -1,13 +1,37 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { AuthContext } from "./AuthContext";
 import { iniciarSesion, registrarUsuario } from "../services/auth";
 
 const CLAVE = "senasapp_usuario";
 
+function obtenerVencimiento(token) {
+  try {
+    const payload = token.split(".")[1];
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const datos = JSON.parse(atob(base64));
+    const vencimiento = datos.exp * 1000;
+
+    return Number.isFinite(vencimiento) ? vencimiento : 0;
+  } catch {
+    return 0;
+  }
+}
+
 // Lee el usuario guardado: primero "recordado" (localStorage), luego el de esta pestaña (sessionStorage)
 function leerGuardado() {
   try {
-    return JSON.parse(localStorage.getItem(CLAVE) ?? sessionStorage.getItem(CLAVE));
+    const datos = JSON.parse(
+      localStorage.getItem(CLAVE) ?? sessionStorage.getItem(CLAVE)
+    );
+
+    if (
+      !datos?.tokenUsuario ||
+      obtenerVencimiento(datos.tokenUsuario) <= Date.now()
+    ) {
+      return null;
+    }
+
+    return datos;
   } catch {
     return null;
   }
@@ -36,7 +60,18 @@ export default function AuthProvider({ children }) {
   // el admin entra por su propio panel (Django).
   const login = async (email, password, recordar = true) => {
     const datos = await iniciarSesion({ email, password });
-    if (!datos.tokenAdmin) guardar(datos, recordar);
+
+    if (!datos.tokenAdmin) {
+      if (
+        !datos.tokenUsuario ||
+        obtenerVencimiento(datos.tokenUsuario) <= Date.now()
+      ) {
+        throw new Error("No se recibió un token de autenticación válido.");
+      }
+
+      guardar(datos, recordar);
+    }
+
     return datos;
   };
 
@@ -46,7 +81,7 @@ export default function AuthProvider({ children }) {
     await login(email, password, true);
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     setUsuario(null);
     try {
       localStorage.removeItem(CLAVE);
@@ -54,10 +89,48 @@ export default function AuthProvider({ children }) {
     } catch {
       /* nada que borrar */
     }
+  }, []);
+
+  const token = usuario?.tokenUsuario;
+
+  useEffect(() => {
+    if (!token) return;
+
+    const vencimiento = obtenerVencimiento(token);
+
+    const verificar = () => {
+      if (vencimiento <= Date.now()) {
+        logout();
+      }
+    };
+
+    const temporizador = setTimeout(
+      verificar,
+      Math.max(0, vencimiento - Date.now())
+    );
+
+    window.addEventListener("focus", verificar);
+    document.addEventListener("visibilitychange", verificar);
+
+    return () => {
+      clearTimeout(temporizador);
+      window.removeEventListener("focus", verificar);
+      document.removeEventListener("visibilitychange", verificar);
+    };
+  }, [token, logout]);
+
+  const actualizar = (datos) => {
+    if (!usuario) return;
+
+    guardar({
+      ...usuario,
+      ...datos,
+      tokenUsuario: usuario.tokenUsuario,
+    });
   };
 
   return (
-    <AuthContext.Provider value={{ usuario, login, registro, logout, actualizar: guardar }}>
+    <AuthContext.Provider value={{ usuario, login, registro, logout, actualizar }}>
       {children}
     </AuthContext.Provider>
   );

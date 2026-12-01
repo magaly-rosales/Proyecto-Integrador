@@ -2,11 +2,39 @@
 // La URL base viene del archivo .env (variable VITE_API_URL).
 const API_URL = import.meta.env.VITE_API_URL;
 
+export function obtenerToken() {
+  try {
+    const usuario = JSON.parse(
+      localStorage.getItem("senasapp_usuario") ??
+      sessionStorage.getItem("senasapp_usuario")
+    );
+
+    return usuario?.tokenUsuario || null;
+  } catch {
+    return null;
+  }
+}
+
 // Función auxiliar: hace la petición y convierte errores en mensajes claros.
 async function peticion(ruta, opciones = {}) {
+  const headers = new Headers(opciones.headers);
+
+  if (ruta !== "/api/catalogo") {
+    const token = obtenerToken();
+
+    if (!token) {
+      throw new Error("Debes iniciar sesión nuevamente.");
+    }
+
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
   let respuesta;
   try {
-    respuesta = await fetch(`${API_URL}${ruta}`, opciones);
+    respuesta = await fetch(`${API_URL}${ruta}`, {
+      ...opciones,
+      headers,
+    });
   } catch {
     // fetch solo falla aquí cuando no hay conexión con el backend
     throw new Error(
@@ -16,8 +44,17 @@ async function peticion(ruta, opciones = {}) {
 
   if (!respuesta.ok) {
     if (respuesta.status === 400) {
-        throw new Error("Los datos enviados no son válidos (se esperaban 21 o 42 puntos).");
+      throw new Error("Los datos enviados no son válidos (se esperaban 21 o 42 puntos).");
     }
+
+    if (respuesta.status === 401) {
+      throw new Error("Tu sesión ha vencido o no es válida. Vuelve a iniciar sesión.");
+    }
+
+    if (respuesta.status === 403) {
+      throw new Error("No tienes permiso para realizar esta operación.");
+    }
+
     throw new Error(`El servidor respondió con un error (código ${respuesta.status}).`);
   }
 
@@ -66,6 +103,7 @@ export function guardarMuestra(idSena, manos) {
 export function obtenerSenas() {
   return peticion("/api/reconocimiento/senas-disponibles");
 }
+
 export function guardarSecuencia(idSena, cuadros) {
   return peticion(`/api/reconocimiento/secuencias/${idSena}`, {
     method: "POST",
@@ -73,7 +111,6 @@ export function guardarSecuencia(idSena, cuadros) {
     body: JSON.stringify(cuadros.map(aPuntos)),
   });
 }
-
 
 export function enviarSecuencia(cuadros) {
   return peticion("/api/reconocimiento/secuencia", {

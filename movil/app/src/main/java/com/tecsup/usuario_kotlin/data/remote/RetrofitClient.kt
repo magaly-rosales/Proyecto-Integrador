@@ -6,6 +6,11 @@ import retrofit2.converter.gson.GsonConverterFactory
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
+internal object TokenSesion {
+    @Volatile
+    var valor: String? = null
+}
+
 object RetrofitClient {
     // Celular físico: pon aquí la IPv4 de tu PC (CMD -> ipconfig). Celular y PC en el mismo Wi-Fi.
     private const val IP_PC = "192.168.1.45"
@@ -13,12 +18,12 @@ object RetrofitClient {
     // En el emulador, 10.0.2.2 es la PC; en un celular físico se usa IP_PC.
     private val esEmulador: Boolean =
         Build.FINGERPRINT.startsWith("generic") ||
-            Build.FINGERPRINT.contains("emulator") ||
-            Build.MODEL.contains("Emulator") ||
-            Build.MODEL.contains("Android SDK built for") ||
-            Build.PRODUCT.contains("sdk") ||
-            Build.HARDWARE.contains("ranchu") ||
-            Build.HARDWARE.contains("goldfish")
+                Build.FINGERPRINT.contains("emulator") ||
+                Build.MODEL.contains("Emulator") ||
+                Build.MODEL.contains("Android SDK built for") ||
+                Build.PRODUCT.contains("sdk") ||
+                Build.HARDWARE.contains("ranchu") ||
+                Build.HARDWARE.contains("goldfish")
 
     private const val BASE_URL = "https://senasapp-usuario-api.onrender.com/"
 
@@ -26,6 +31,30 @@ object RetrofitClient {
         .connectTimeout(60, TimeUnit.SECONDS)
         .readTimeout(90, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
+        .addInterceptor { chain ->
+            val request = chain.request()
+            val token = TokenSesion.valor
+            val ruta = request.url.encodedPath
+
+            val protegida =
+                ruta.startsWith("/api/perfil/") ||
+                        ruta.startsWith("/api/reconocimiento/") ||
+                        ruta == "/api/traducciones"
+
+            val nuevaPeticion = if (
+                protegida &&
+                request.url.host == "senasapp-usuario-api.onrender.com" &&
+                !token.isNullOrBlank()
+            ) {
+                request.newBuilder()
+                    .header("Authorization", "Bearer $token")
+                    .build()
+            } else {
+                request
+            }
+
+            chain.proceed(nuevaPeticion)
+        }
         .build()
 
     val apiService: ApiService by lazy {

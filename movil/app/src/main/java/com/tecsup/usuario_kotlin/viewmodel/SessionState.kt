@@ -3,6 +3,7 @@ package com.tecsup.usuario_kotlin.ui.viewmodel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.tecsup.usuario_kotlin.data.remote.TokenSesion
 
 // Datos del usuario autenticado
 data class SessionUser(
@@ -10,7 +11,8 @@ data class SessionUser(
     val nombre: String,
     val email: String,
     val rol: String? = null,
-    val foto: String? = null
+    val foto: String? = null,
+    val tokenUsuario: String? = null
 )
 
 // Estado compartido de la sesión
@@ -44,6 +46,7 @@ class SessionState {
     // Iniciar una nueva sesión
     internal fun iniciarSesion(usuario: SessionUser) {
         generation++
+        TokenSesion.valor = usuario.tokenUsuario
         user = usuario
     }
 
@@ -92,6 +95,7 @@ class SessionState {
     // Cerrar sesión y limpiar los datos
     internal fun cerrarSesion() {
         generation++
+        TokenSesion.valor = null
         user = null
     }
 }

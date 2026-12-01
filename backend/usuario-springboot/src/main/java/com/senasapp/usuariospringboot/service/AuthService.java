@@ -17,12 +17,14 @@ public class AuthService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final AdminTokenService adminTokenService;
+    private final JwtService jwtService;
 
     public AuthService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder,
-                       AdminTokenService adminTokenService) {
+                       AdminTokenService adminTokenService, JwtService jwtService) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.adminTokenService = adminTokenService;
+        this.jwtService = jwtService;
     }
 
     public UsuarioRespuesta registrar(RegistroRequest req) {
@@ -70,7 +72,8 @@ public class AuthService {
         // Si es administrador, Spring le pide su sesión a Django para que entre directo al panel
         return encontrado.map(u -> {
             String tokenAdmin = esAdmin(u) ? adminTokenService.pedirToken(email, password) : null;
-            return LoginRespuesta.de(aRespuesta(u), tokenAdmin);
+            String tokenUsuario = jwtService.generarToken(u.getIdUsuario());
+            return LoginRespuesta.de(aRespuesta(u), tokenAdmin, tokenUsuario);
         });
     }
 

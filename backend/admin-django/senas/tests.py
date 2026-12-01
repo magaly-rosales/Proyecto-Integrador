@@ -3,25 +3,28 @@
 Unitarias:   lógica sin base de datos (SimpleTestCase).
 Integración: la API completa con una base de datos de pruebas (APITestCase).
 """
-import os
 from collections import namedtuple
 from unittest.mock import patch
 
 from django.core import signing
 from django.core.exceptions import ValidationError
+from django.core.files.storage import InMemoryStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase
 from rest_framework.test import APIClient, APITestCase
 
 from config.pruebas_comunes import (
     CarpetaMediaTemporal, cliente_de, crear_admin, crear_categoria, crear_sena, crear_usuario,
-    imagen_png, puntos_mano, ruta_en_disco, video_mp4,
+    imagen_png, puntos_mano, video_mp4,
 )
 
-from .archivos import validar_imagen
+from .archivos import CATALOGO_URL, validar_imagen
 from .auth import SAL, crear_token, es_admin, verificar_password
 from .entrenamiento import N_CUADROS, puntos_a_texto, secuencia_a_texto
-from .models import MuestraSena, MuestraSecuencia, Sena, Usuario, validar_video
+from .models import (
+    MuestraSena, MuestraSecuencia, RegistroUso,
+    Sena, Usuario, VideoReferencia, validar_video,
+)
 from .progreso import META_MOVIMIENTOS, META_MUESTRAS, esta_entrenada, faltan
 
 Archivo = namedtuple('Archivo', 'name size')  # archivo falso: solo nombre y tamaño
@@ -221,6 +224,15 @@ class SenasApiTests(CarpetaMediaTemporal, APITestCase):
     def setUp(self):
         self.cliente = cliente_de(crear_admin())
         self.cat = crear_categoria('Saludos')
+        self.almacenamiento = InMemoryStorage()
+
+        parche = patch(
+            'senas.archivos.storages',
+            {'catalogo': self.almacenamiento}
+        )
+
+        parche.start()
+        self.addCleanup(parche.stop)
 
     def _crear(self, **extra):
         datos = {'nombre': 'Buenos días', 'categoria_id': self.cat.pk,
@@ -282,7 +294,10 @@ class SenasApiTests(CarpetaMediaTemporal, APITestCase):
         self.assertEqual(data['categoria'], 'Saludos')
         self.assertFalse(data['entrenada'])
         self.assertEqual(data['muestras'], {'actual': 0, 'meta': META_MUESTRAS})
-        self.assertTrue(os.path.exists(ruta_en_disco(Sena.objects.get().imagen)))
+
+        imagen = Sena.objects.get().imagen
+        self.assertTrue(imagen.startswith(CATALOGO_URL))
+        self.assertTrue(self.almacenamiento.exists(imagen.removeprefix(CATALOGO_URL)))
 
     def test_crear_guarda_el_texto_de_la_categoria_para_spring(self):
         self._crear()
@@ -351,12 +366,23 @@ class SenasApiTests(CarpetaMediaTemporal, APITestCase):
 
     def test_editar_con_imagen_nueva_borra_la_vieja(self):
         creada = self._crear().data['data']
-        vieja = ruta_en_disco(Sena.objects.get(pk=creada['id']).imagen)
-        self.assertTrue(os.path.exists(vieja))
-        r = self.cliente.patch(f"/api/senas/{creada['id']}/", {'imagen': imagen_png('nueva.png')})
+        sena = Sena.objects.get(pk=creada['id'])
+        vieja = sena.imagen.removeprefix(CATALOGO_URL)
+
+        self.assertTrue(self.almacenamiento.exists(vieja))
+
+        r = self.cliente.patch(
+            f"/api/senas/{creada['id']}/",
+            {'imagen': imagen_png('nueva.png')}
+        )
+
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertFalse(os.path.exists(vieja))
-        self.assertTrue(os.path.exists(ruta_en_disco(Sena.objects.get(pk=creada['id']).imagen)))
+
+        sena.refresh_from_db()
+        nueva = sena.imagen.removeprefix(CATALOGO_URL)
+
+        self.assertFalse(self.almacenamiento.exists(vieja))
+        self.assertTrue(self.almacenamiento.exists(nueva))
 
     def test_editar_conserva_el_video_si_no_se_envia_uno_nuevo(self):
         creada = self._crear().data['data']
@@ -379,11 +405,55 @@ class SenasApiTests(CarpetaMediaTemporal, APITestCase):
     # ---- eliminar ----
     def test_eliminar_borra_la_seña_y_su_imagen(self):
         creada = self._crear().data['data']
-        archivo = ruta_en_disco(Sena.objects.get(pk=creada['id']).imagen)
-        r = self.cliente.delete(f"/api/senas/{creada['id']}/")
-        self.assertEqual(r.status_code, 200)
+        sena = Sena.objects.get(pk=creada['id'])
+
+        imagen = sena.imagen.removeprefix(CATALOGO_URL)
+        video = sena.videos.first().url_video.removeprefix(CATALOGO_URL)
+
+        self.assertTrue(self.almacenamiento.exists(imagen))
+        self.assertTrue(self.almacenamiento.exists(video))
+
+        with self.captureOnCommitCallbacks(execute=True):
+            r = self.cliente.delete(f"/api/senas/{creada['id']}/")
+
+        self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(Sena.objects.count(), 0)
-        self.assertFalse(os.path.exists(archivo))
+        self.assertEqual(VideoReferencia.objects.count(), 0)
+
+        self.assertFalse(self.almacenamiento.exists(imagen))
+        self.assertFalse(self.almacenamiento.exists(video))
+
+    def test_eliminar_sena_conserva_historial_traducciones(self):
+        sena = crear_sena('Prueba', self.cat)
+        id_sena = sena.pk
+
+        registro = RegistroUso.objects.create(
+            sena=sena,
+            nombre_sena='Prueba'
+        )
+
+        MuestraSena.objects.create(sena=sena, puntos='0')
+
+        MuestraSecuencia.objects.create(
+            sena=sena,
+            cuadros='0',
+            num_cuadros=10
+        )
+
+        with self.captureOnCommitCallbacks(execute=True):
+            r = self.cliente.delete(f'/api/senas/{id_sena}/')
+
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertFalse(Sena.objects.filter(pk=id_sena).exists())
+
+        self.assertEqual(MuestraSena.objects.count(), 0)
+        self.assertEqual(MuestraSecuencia.objects.count(), 0)
+
+        registro.refresh_from_db()
+
+        self.assertIsNone(registro.sena_id)
+        self.assertEqual(registro.nombre_sena, 'Prueba')
+        self.assertEqual(RegistroUso.objects.count(), 1)
 
     def test_eliminar_una_seña_que_no_existe_da_404(self):
         self.assertEqual(self.cliente.delete('/api/senas/9999/').status_code, 404)

@@ -51,7 +51,7 @@ CREATE TABLE muestra_secuencia (
 
 CREATE TABLE IF NOT EXISTS registro_traduccion (
     id_registro SERIAL PRIMARY KEY,
-    id_sena INT REFERENCES sena(id_sena),
+    id_sena INT REFERENCES sena(id_sena) ON DELETE SET NULL,
     nombre_sena VARCHAR(100) NOT NULL,
     fecha_hora TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

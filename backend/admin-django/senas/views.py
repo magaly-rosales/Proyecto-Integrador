@@ -113,21 +113,37 @@ class SenaViewSet(viewsets.ModelViewSet):
             "data": self.get_serializer(self.get_queryset().get(pk=sena.pk)).data
         }, status=status.HTTP_200_OK)
 
+
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
-        imagen = instance.imagen
+
         try:
-            self.perform_destroy(instance)
+            with transaction.atomic():
+                archivos = [instance.imagen]
+                archivos.extend(
+                    instance.videos.values_list('url_video', flat=True)
+                )
+
+                self.perform_destroy(instance)
+
+                for ruta in archivos:
+                    if ruta:
+                        transaction.on_commit(
+                            lambda ruta=ruta: borrar_archivo(ruta),
+                            robust=True
+                        )
+
         except IntegrityError:
             return self._error(
                 {"sena": ["No se puede eliminar: la seña tiene registros asociados."]},
                 codigo=status.HTTP_409_CONFLICT,
             )
-        borrar_archivo(imagen)
+
         return Response({
             "exito": True,
             "mensaje": "Seña eliminada correctamente del sistema."
         }, status=status.HTTP_200_OK)
+
 
 
 class RegistroUsoViewSet(viewsets.ModelViewSet):

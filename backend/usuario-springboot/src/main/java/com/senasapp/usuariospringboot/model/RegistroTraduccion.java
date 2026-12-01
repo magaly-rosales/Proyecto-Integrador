@@ -15,6 +15,9 @@ public class RegistroTraduccion {
     @Column(name = "id_sena")
     private Integer idSena;
 
+    @Column(name = "id_usuario")
+    private Integer idUsuario;
+
     @Column(name = "nombre_sena", nullable = false, length = 100)
     private String nombreSena;
 
@@ -25,6 +28,8 @@ public class RegistroTraduccion {
     public Integer getIdRegistro() { return idRegistro; }
     public Integer getIdSena() { return idSena; }
     public void setIdSena(Integer idSena) { this.idSena = idSena; }
+    public Integer getIdUsuario() { return idUsuario; }
+    public void setIdUsuario(Integer idUsuario) { this.idUsuario = idUsuario; }
     public String getNombreSena() { return nombreSena; }
     public void setNombreSena(String nombreSena) { this.nombreSena = nombreSena; }
     public LocalDateTime getFechaHora() { return fechaHora; }

@@ -85,7 +85,9 @@ class MuestraSecuencia(models.Model):
 class RegistroUso(models.Model):
     id_registro = models.AutoField(primary_key=True)
     sena = models.ForeignKey(Sena, on_delete=models.SET_NULL, db_column='id_sena',
-                         null=True, blank=True, related_name='registros_uso')
+                             null=True, blank=True, related_name='registros_uso')
+    usuario = models.ForeignKey('Usuario', on_delete=models.SET_NULL, db_column='id_usuario',
+                                null=True, blank=True, related_name='traducciones')
     nombre_sena = models.CharField(max_length=100)
     fecha_hora = models.DateTimeField(auto_now_add=True)
 

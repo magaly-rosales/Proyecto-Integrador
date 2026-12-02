@@ -53,7 +53,23 @@ object RetrofitClient {
                 request
             }
 
-            chain.proceed(nuevaPeticion)
+            if (protegida) {
+                android.util.Log.d(
+                    "SenasAuth",
+                    "Ruta: $ruta | Token presente: ${!token.isNullOrBlank()} | Authorization: ${nuevaPeticion.header("Authorization") != null}"
+                )
+            }
+
+            val respuesta = chain.proceed(nuevaPeticion)
+
+            if (protegida) {
+                android.util.Log.d(
+                    "SenasAuth",
+                    "HTTP: ${respuesta.code} | Host: ${respuesta.request.url.host} | Token inválido: ${respuesta.header("WWW-Authenticate")?.contains("invalid_token") == true}"
+                )
+            }
+
+            respuesta
         }
         .build()
 

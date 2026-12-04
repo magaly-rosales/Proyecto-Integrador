@@ -12,7 +12,7 @@ export default function RankingSenas({ top }) {
     return (
         <ol className="ranking">
             {top.map((t, i) => (
-                <li key={t.nombre} className="ranking-fila" title={`${t.nombre}: ${t.total} traducciones`}>
+                <li key={t.nombre} className="ranking-fila" style={{ '--i': i }} title={`${t.nombre}: ${t.total} traducciones`}>
                     <span className="ranking-nombre">{t.nombre}</span>
                     <div
                         className="barra"

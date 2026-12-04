@@ -1,0 +1,315 @@
+/* Interacción del panel: efectos al pasar el mouse, al hacer clic y animaciones de Estadísticas.
+   Se carga desde Layout.jsx y aplica a todas las pantallas. */
+:root {
+    --primario-pulsado: #1b95a1;
+    --sobre-primario: #031a27;
+}
+
+/* ---------- Transiciones suaves en todos los botones ---------- */
+.boton-principal,
+.boton-contorno,
+.boton-peligro,
+.boton-icono,
+.boton-ver,
+.periodo-boton,
+.lateral-enlace,
+.lateral-salir,
+.tema,
+.cabecera-menu,
+.cabecera-colapsar,
+.menu-lista button {
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease,
+        transform 0.12s ease, box-shadow 0.18s ease;
+}
+
+/* Al hacer clic, cualquier botón se "hunde" un poco */
+button:not(:disabled):active {
+    transform: scale(0.97);
+}
+
+/* ---------- Botón principal (negro): pasa a turquesa ---------- */
+.boton-principal:not(:disabled):hover {
+    color: var(--sobre-primario);
+    background: var(--primario);
+    border-color: var(--primario);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 16px -8px rgba(43, 188, 201, 0.9);
+}
+
+.boton-principal:not(:disabled):active {
+    color: #fff;
+    background: var(--primario-pulsado);
+    border-color: var(--primario-pulsado);
+    transform: scale(0.97);
+    box-shadow: none;
+}
+
+/* ---------- Botón de contorno ---------- */
+.boton-contorno:not(:disabled):hover {
+    background: var(--activo-fondo);
+    border-color: var(--primario);
+    transform: translateY(-1px);
+}
+
+.boton-contorno:not(:disabled):active {
+    color: var(--sobre-primario);
+    background: var(--primario);
+    border-color: var(--primario);
+    transform: scale(0.97);
+}
+
+/* ---------- Botón de peligro (eliminar) ---------- */
+.boton-peligro:not(:disabled):hover {
+    background: #a31f16;
+    border-color: #a31f16;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 16px -8px rgba(194, 40, 29, 0.9);
+}
+
+.boton-peligro:not(:disabled):active {
+    background: #86170f;
+    border-color: #86170f;
+    transform: scale(0.97);
+    box-shadow: none;
+}
+
+/* ---------- Botones pequeños: "Ver", tres puntos, miniaturas ---------- */
+.boton-icono:not(:disabled):hover,
+.boton-ver:not(:disabled):hover {
+    background: var(--activo-fondo);
+    border-color: var(--primario);
+    transform: translateY(-1px);
+}
+
+.boton-icono:not(:disabled):active,
+.boton-ver:not(:disabled):active {
+    color: var(--sobre-primario);
+    background: var(--primario);
+    border-color: var(--primario);
+    transform: scale(0.95);
+}
+
+/* ---------- Opciones del menú de tres puntos ---------- */
+.menu-lista button:active {
+    color: var(--sobre-primario);
+    background: var(--primario);
+}
+
+/* ---------- Botones del período (Estadísticas) ---------- */
+.periodo-boton:not(.activo):hover {
+    background: var(--activo-fondo);
+}
+
+.periodo-boton:not(.activo):active {
+    color: var(--sobre-primario);
+    background: var(--primario);
+}
+
+/* ---------- Interruptor claro/oscuro y botones de la cabecera ---------- */
+.tema:hover {
+    border-color: var(--primario);
+}
+
+.tema:active {
+    background: var(--activo-fondo);
+}
+
+.cabecera-menu:hover,
+.cabecera-colapsar:hover {
+    background: var(--activo-fondo);
+    border-color: var(--primario);
+}
+
+.cabecera-menu:active,
+.cabecera-colapsar:active {
+    color: var(--sobre-primario);
+    background: var(--primario);
+    border-color: var(--primario);
+}
+
+/* ---------- Menú lateral ---------- */
+.lateral .lateral-enlace:not(.activo):hover {
+    transform: translateX(3px);
+}
+
+/* La sección donde estás se pinta de turquesa */
+.lateral .lateral-enlace.activo {
+    background: color-mix(in srgb, var(--primario) 22%, transparent);
+}
+
+.lateral .lateral-enlace.activo::before {
+    background: var(--primario);
+}
+
+.lateral .lateral-enlace:active {
+    color: var(--sobre-primario);
+    background: var(--primario);
+}
+
+.lateral .lateral-salir:hover {
+    background: var(--error-fondo);
+    border-color: var(--error-texto);
+}
+
+.lateral .lateral-salir:active {
+    color: #fff;
+    background: var(--error-texto);
+    border-color: var(--error-texto);
+}
+
+@media (min-width: 901px) {
+    .menu-colapsado .lateral .lateral-enlace:hover {
+        transform: none;
+    }
+}
+
+/* ---------- Tarjetas: se elevan al pasar el mouse ---------- */
+.resumen-tarjeta,
+.estadistica-tarjeta,
+.dona-leyenda li,
+.ranking-fila {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.resumen-tarjeta:hover,
+.estadistica-tarjeta:hover {
+    transform: translateY(-3px);
+    border-color: var(--primario);
+    box-shadow: var(--sombra);
+}
+
+.dona-leyenda li:hover {
+    transform: translateX(4px);
+    border-color: var(--primario);
+}
+
+.ranking-fila:hover .barra span {
+    background: var(--primario);
+}
+
+.barra span {
+    transition: background-color 0.2s ease;
+}
+
+/* ---------- Animaciones de Estadísticas al entrar ---------- */
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes subir {
+        from {
+            opacity: 0;
+            transform: translateY(22px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    @keyframes crecer {
+        from {
+            transform: scaleX(0);
+        }
+        to {
+            transform: scaleX(1);
+        }
+    }
+
+    @keyframes dibujar-dona {
+        from {
+            stroke-dasharray: 0 100;
+        }
+    }
+
+    @keyframes girar-dona {
+        from {
+            opacity: 0;
+            transform: scale(0.85) rotate(-115deg);
+        }
+        to {
+            opacity: 1;
+            transform: rotate(-90deg);
+        }
+    }
+
+    /* Las tres tarjetas suben una tras otra */
+    .estadistica-tarjeta {
+        animation: subir 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .estadistica-tarjeta:nth-child(2) {
+        animation-delay: 0.1s;
+    }
+
+    .estadistica-tarjeta:nth-child(3) {
+        animation-delay: 0.2s;
+    }
+
+    /* Los dos paneles entran después de las tarjetas */
+    .estadisticas-paneles .panel {
+        animation: subir 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both;
+    }
+
+    .estadisticas-paneles .panel:nth-child(2) {
+        animation-delay: 0.45s;
+    }
+
+    /* Ranking: cada fila aparece y su barra crece desde la izquierda */
+    .ranking-fila {
+        animation: subir 0.45s ease both;
+        animation-delay: calc(0.45s + var(--i, 0) * 60ms);
+    }
+
+    .barra span {
+        transform-origin: left center;
+        animation: crecer 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        animation-delay: calc(0.6s + var(--i, 0) * 60ms);
+    }
+
+    /* Gráfico circular: aparece girando y el arco de activos se dibuja */
+    .dona svg {
+        animation: girar-dona 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s both;
+    }
+
+    .dona-activos {
+        animation: dibujar-dona 1.2s ease-out 0.8s both;
+    }
+
+    .dona-leyenda li {
+        animation: subir 0.5s ease both;
+    }
+
+    .dona-leyenda li:nth-child(1) {
+        animation-delay: 0.9s;
+    }
+
+    .dona-leyenda li:nth-child(2) {
+        animation-delay: 1s;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .boton-principal,
+    .boton-contorno,
+    .boton-peligro,
+    .boton-icono,
+    .boton-ver,
+    .periodo-boton,
+    .lateral-enlace,
+    .lateral-salir,
+    .tema,
+    .cabecera-menu,
+    .cabecera-colapsar,
+    .menu-lista button,
+    .resumen-tarjeta,
+    .estadistica-tarjeta,
+    .dona-leyenda li,
+    .ranking-fila {
+        transition: none;
+    }
+
+    button:not(:disabled):active,
+    .resumen-tarjeta:hover,
+    .estadistica-tarjeta:hover,
+    .dona-leyenda li:hover {
+        transform: none;
+    }
+}

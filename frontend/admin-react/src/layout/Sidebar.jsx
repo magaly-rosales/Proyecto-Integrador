@@ -35,6 +35,7 @@ export default function Sidebar({ resumen, onNavegar }) {
                     return (
                         <NavLink
                             key={s.ruta}
+                            title={s.etiqueta}
                             to={s.ruta}
                             onClick={onNavegar}
                             className={({ isActive }) => `lateral-enlace${isActive ? ' activo' : ''}`}
@@ -49,7 +50,7 @@ export default function Sidebar({ resumen, onNavegar }) {
 
             <div className="lateral-pie">
                 <button type="button" className="lateral-salir" onClick={cerrarSesion}>
-                    <IconoSalir /> Cerrar sesión
+                    <IconoSalir /> <span>Cerrar sesión</span>
                 </button>
             </div>
         </aside>

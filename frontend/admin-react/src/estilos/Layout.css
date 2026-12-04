@@ -183,6 +183,86 @@
     background: var(--activo-fondo);
 }
 
+/* ---------- Menú lateral minimizado (solo escritorio) ---------- */
+.lateral {
+    transition: width 0.25s ease, flex-basis 0.25s ease;
+}
+
+.cabecera-colapsar {
+    display: flex;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    color: var(--texto);
+    background: var(--fondo);
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.cabecera-colapsar:hover {
+    background: var(--activo-fondo);
+}
+
+@media (min-width: 901px) {
+    .menu-colapsado .lateral {
+        flex-basis: 76px;
+        width: 76px;
+    }
+
+    .menu-colapsado .lateral-marca {
+        justify-content: center;
+        padding: 0;
+    }
+
+    .menu-colapsado .lateral-marca > div,
+    .menu-colapsado .lateral-correo,
+    .menu-colapsado .lateral-enlace span,
+    .menu-colapsado .lateral-contador,
+    .menu-colapsado .lateral-salir span {
+        display: none;
+    }
+
+    .menu-colapsado .lateral-perfil {
+        padding: 20px 8px 12px;
+    }
+
+    .menu-colapsado .lateral-avatar {
+        width: 44px;
+        height: 44px;
+        font-size: 18px;
+        border-width: 2px;
+    }
+
+    .menu-colapsado .lateral-avatar i {
+        width: 10px;
+        height: 10px;
+        right: -1px;
+        bottom: 0;
+    }
+
+    .menu-colapsado .lateral-menu {
+        padding: 8px 12px;
+    }
+
+    .menu-colapsado .lateral-enlace {
+        justify-content: center;
+        padding: 0;
+    }
+
+    .menu-colapsado .lateral-enlace.activo::before {
+        left: -12px;
+    }
+}
+
+@media (max-width: 900px) {
+    .cabecera-colapsar {
+        display: none;
+    }
+}
+
 /* ---------- Contenido ---------- */
 .app-contenido {
     flex: 1;

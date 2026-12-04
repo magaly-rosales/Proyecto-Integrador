@@ -1,3 +1,4 @@
+import Contador from '../../components/ui/Contador';
 import { textoPeriodo } from './textoPeriodo';
 
 function Tarjeta({ titulo, valor, nota }) {
@@ -20,7 +21,7 @@ export default function TarjetasUso({ datos, filtro }) {
         <section className="estadisticas-tarjetas" aria-label="Resumen de uso">
             <Tarjeta
                 titulo="Total de traducciones"
-                valor={d ? d.total_traducciones : '—'}
+                valor={d ? <Contador valor={d.total_traducciones} /> : '—'}
                 nota={d && textoPeriodo(filtro, d.rango)}
             />
             <Tarjeta
@@ -32,7 +33,7 @@ export default function TarjetasUso({ datos, filtro }) {
             />
             <Tarjeta
                 titulo="Usuarios activos"
-                valor={u ? `${u.activos}/${u.total}` : '—'}
+                valor={u ? <><Contador valor={u.activos} />/{u.total}</> : '—'}
                 nota={u && 'Con cuenta habilitada'}
             />
         </section>

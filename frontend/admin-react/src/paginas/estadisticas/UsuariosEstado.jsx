@@ -1,3 +1,5 @@
+import Contador from '../../components/ui/Contador';
+
 const plural = (n) => `${n} ${n === 1 ? 'usuario' : 'usuarios'}`;
 
 // Gráfico circular de cuentas activas e inactivas (números y porcentajes del backend)
@@ -24,7 +26,7 @@ export default function UsuariosEstado({ usuarios }) {
                     />
                 </svg>
                 <div className="dona-centro">
-                    <strong>{pActivos}%</strong>
+                    <strong><Contador valor={pActivos} sufijo="%" /></strong>
                     <span>activos</span>
                 </div>
             </div>

@@ -1,11 +1,22 @@
 import { IconoLuna, IconoMenu, IconoSol } from './Iconos';
 
-export default function Cabecera({ seccion, tema, onAlternarTema, onMenu }) {
+export default function Cabecera({ seccion, tema, onAlternarTema, onMenu, colapsado, onAlternarMenu }) {
     const oscuro = tema === 'dark';
 
     return (
         <header className="cabecera">
             <button type="button" className="cabecera-menu" onClick={onMenu} aria-label="Abrir menú">
+                <IconoMenu />
+            </button>
+
+            <button
+                type="button"
+                className="cabecera-colapsar"
+                onClick={onAlternarMenu}
+                aria-label={colapsado ? 'Expandir menú lateral' : 'Minimizar menú lateral'}
+                aria-expanded={!colapsado}
+                title={colapsado ? 'Expandir menú' : 'Minimizar menú'}
+            >
                 <IconoMenu />
             </button>
 

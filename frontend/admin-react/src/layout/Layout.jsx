@@ -10,17 +10,38 @@ import { PERFIL, SECCIONES } from './secciones';
 import Sidebar from './Sidebar';
 import useTema from './useTema';
 import '../estilos/Layout.css';
+import '../estilos/Interaccion.css';
 
 export default function Layout() {
     const { pathname } = useLocation();
     const { tema, alternar } = useTema();
     const [menuAbierto, setMenuAbierto] = useState(false);
+    // Menú lateral minimizado (solo íconos): se recuerda la próxima vez que se abra el panel
+    const [colapsado, setColapsado] = useState(() => {
+        try {
+            return localStorage.getItem('menu-colapsado') === '1';
+        } catch {
+            return false;
+        }
+    });
     const [resumen, setResumen] = useState(null);
     const [version, setVersion] = useState(0);
 
     const seccion = [...SECCIONES, PERFIL].find((s) => pathname.startsWith(s.ruta)) || SECCIONES[0];
 
     const recargar = useCallback(() => setVersion((v) => v + 1), []);
+
+    const alternarMenu = useCallback(() => {
+        setColapsado((actual) => {
+            const nuevo = !actual;
+            try {
+                localStorage.setItem('menu-colapsado', nuevo ? '1' : '0');
+            } catch {
+                /* sin almacenamiento: solo se pierde el recuerdo */
+            }
+            return nuevo;
+        });
+    }, []);
 
     // La conversación del asistente vive aquí para que no se pierda al cambiar de sección
     const asistente = useAsistente({ onCuentaCambiada: recargar });
@@ -43,7 +64,7 @@ export default function Layout() {
     return (
         <ResumenContext.Provider value={valor}>
             <AsistenteContext.Provider value={asistente}>
-                <div className={`app${menuAbierto ? ' menu-abierto' : ''}`}>
+                <div className={`app${menuAbierto ? ' menu-abierto' : ''}${colapsado ? ' menu-colapsado' : ''}`}>
                     <Sidebar resumen={resumen} onNavegar={() => setMenuAbierto(false)} />
                     <div className="app-velo" onClick={() => setMenuAbierto(false)} />
 
@@ -53,6 +74,8 @@ export default function Layout() {
                             tema={tema}
                             onAlternarTema={alternar}
                             onMenu={() => setMenuAbierto(true)}
+                            colapsado={colapsado}
+                            onAlternarMenu={alternarMenu}
                         />
                         <main className="app-principal">
                             <Outlet />
